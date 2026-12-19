@@ -1,0 +1,3 @@
+[submodule "pi/harness"]
+	path = pi/harness
+	url = git@github.com:raedtulefat/harness.git

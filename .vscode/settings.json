@@ -1,0 +1,5 @@
+{
+  "dart.flutterSdkPath": ".sdk/flutter",
+  "files.exclude": { ".sdk": true },
+  "files.watcherExclude": { "**/.sdk/**": true }
+}

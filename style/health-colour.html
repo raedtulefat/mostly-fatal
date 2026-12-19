@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Mostly Fatal · Health colour study</title>
+  <style>
+    @font-face { font-family: Fatal; src: url("../game/assets/fonts/mostly-fatal/mostly-fatal.ttf") }
+    :root { color-scheme: dark; accent-color: #b32626 }
+    body { margin: 0; background: #141312; color: #ffe6b8; font-family: system-ui, sans-serif }
+    main { width: min(96%, 784px); margin: 1rem auto; text-align: center }
+    section { display: grid; grid-template-columns: 1fr 1fr; gap: 2% }
+    figure { margin: 0 }
+    figcaption { font: clamp(18px, 4vw, 29px)/1.25 Fatal, Georgia, serif; margin-bottom: .5rem }
+    .card { position: relative; aspect-ratio: 2 / 3 }
+    img, svg { display: block; width: 100%; height: 100% }
+    /* A translucent category colour keeps the underlying charcoal's subtle texture.
+       80% of this red over #292929 yields the Health colour #b32626. */
+    svg { position: absolute; inset: 0; fill: rgb(213 37 37 / 80%); pointer-events: none }
+    main:has(input:not(:checked)) svg { visibility: hidden }
+    label { display: inline-flex; align-items: center; gap: .45rem; min-height: 44px; margin-top: .6rem; cursor: pointer }
+    input { width: 18px; height: 18px }
+  </style>
+</head>
+<body>
+  <main>
+    <section aria-label="Card background comparison">
+      <figure>
+        <figcaption>Monster</figcaption>
+        <div class="card"><img src="../cards/backgrounds/enemy-default.png" alt="Warm dungeon with a sandstone slab, charcoal frame and two empty flags"></div>
+      </figure>
+      <figure>
+        <figcaption>Health</figcaption>
+        <div class="card">
+          <img src="../cards/backgrounds/enemy-default.png" alt="The same dungeon and slab with a separate colour layer for the frame and flags">
+          <svg viewBox="0 0 1024 1536" aria-hidden="true">
+            <path fill-rule="evenodd" d="M0 0H1024V1536H0Z M21.5 21H1002V1516H21.5Z"/>
+            <path d="M37 39.5H207L198 48.5H187.5V269L120.5 211L54 269V48.5H45Z"/>
+            <path d="M818 39.5H985L977 48.5H968.5V269L903 211L836 269V48.5H827Z"/>
+          </svg>
+        </div>
+      </figure>
+    </section>
+    <label><input type="checkbox" checked>Show Health red</label>
+  </main>
+</body>
+</html>

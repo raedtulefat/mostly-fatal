@@ -1,0 +1,336 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Mostly Fatal · Visual references</title>
+<style>
+@font-face { font-family: Fatal; src: url("../game/assets/fonts/mostly-fatal/mostly-fatal.ttf"); font-display: swap }
+@font-face { font-family: Crimson; src: url("../game/assets/fonts/crimsonpro/CrimsonPro-Variable.ttf"); font-weight: 200 900; font-display: swap }
+:root {
+  color-scheme: dark;
+  --amber: #ffce80; --ivory: #ffe6b8; --paper: #e9e3d6; --ink: #321504; --weapon: #80602f;
+  --cut: polygon(8px 0,calc(100% - 6px) 0,100% 6px,100% calc(100% - 8px),calc(100% - 8px) 100%,7px 100%,0 calc(100% - 7px),0 8px);
+  --seam: #63492d;
+}
+* { box-sizing: border-box }
+html { scroll-padding: 18px }
+body { margin: 0; background: #141312; color: var(--paper); font: 18px/1.42 Crimson, Georgia, serif }
+main, header, footer { width: min(1060px, 92%); margin: auto }
+header, footer, .tools, nav { display: flex; justify-content: space-between; align-items: center; gap: 16px; flex-wrap: wrap }
+header, footer { padding: 21px 0 }
+header { border-bottom: 1px solid var(--seam) }
+footer { border-top: 1px solid var(--seam); margin-top: 44px }
+.brand { font: 27px/1.1 Fatal, Georgia, serif; color: var(--ivory) }
+a { color: var(--amber); text-underline-offset: 4px }
+nav, .tag, .tools, button, .sample small, .marker, footer, .caption { font: 600 14px/1.45 system-ui, sans-serif }
+nav a { padding: 8px 0 }
+section { padding: 36px 0 8px }
+section + section { margin-top: 32px; border-top: 1px solid var(--seam) }
+h1, h2 { font: 400 clamp(34px, 4.5vw, 54px)/1.12 Fatal, Georgia, serif; color: var(--ivory); margin: 8px 0 12px }
+h2 { font-size: clamp(30px,3.8vw,43px) }
+p { margin: 0 0 14px; max-width: 73ch; text-wrap: pretty }
+.tag, .marker { color: var(--amber); text-transform: uppercase; letter-spacing: .15em; font-size: 12px }
+.tag::before { content: ""; display: inline-block; background: currentColor; width: 8px; height: 8px; transform: rotate(45deg); margin: 0 10px 1px 2px }
+button, input { cursor: pointer }
+button:focus-visible, a:focus-visible, select:focus-visible, .pick:has(:focus-visible) { outline: 3px solid var(--ivory); outline-offset: 4px }
+.tools { margin: 22px 0 14px; gap: 12px }
+fieldset { display: flex; min-width: 0; flex-wrap: wrap; padding: 0; margin: 0; border: 0; gap: 6px }
+legend { padding: 0 0 6px; color: #c7bbac; font-weight: 500 }
+.pick { position: relative; display: grid; place-items: center; min-height: 48px; padding: 6px 14px; background: #272420; color: var(--paper); border: 1px solid #675648; cursor: pointer }
+.pick input { position: absolute; opacity: 0; margin: 0; width: 100%; height: 100% }
+.pick:has(:checked) { color: var(--amber); border-color: var(--amber); box-shadow: inset 0 -3px var(--amber); background: #382d20 }
+.pick:hover { background: #463522 }
+.pair, .row { display: grid; grid-template-columns: 1fr 1fr; gap: 16px }
+figure { margin: 0; min-width: 0 }
+.window, .sample, .proof { background: #201d1a; border: 1px solid #564432; position: relative }
+.window { aspect-ratio: 1.40; overflow: hidden; background: radial-gradient(ellipse at 45% 65%,#4b3426,#201d1a 75%) }
+.window img { display: block; position: absolute; width: 176%; left: -34%; top: 0; transform: translateY(-14.5%) }
+.approved .window { border-color: #cb934e }
+figcaption { font-size: 17px; line-height: 1.35; padding: 12px 0 0 }
+figcaption strong { display: block; font-size: 19px; color: var(--ivory); line-height: 1.2; margin-bottom: 5px }
+.approved figcaption strong { color: var(--amber) }
+.round .window img { width: 175%; left: -42%; transform: translateY(-10.6%) }
+.spiked .window img { width: 149%; left: -20%; transform: translateY(-19.2%) }
+.compare:has(#full:checked) .window { aspect-ratio: 1.02 }
+.compare:has(#full:checked) figure .window img, .compare:has(#small:checked) figure .window img {
+  position: static; width: 100%; height: 100%; object-fit: contain; transform: none
+}
+.compare:has(#small:checked) .window { aspect-ratio: auto; height: 184px; display: grid; place-items: center }
+.compare:has(#small:checked) figure .window img { width: 100px; height: 150px; max-width: 100% }
+.compare:has(#round:checked) .draft:not(.round), .compare:has(#subtle:checked) .draft:not(.subtle), .compare:has(#spiked:checked) .draft:not(.spiked) { display: none }
+.samples { display: grid; grid-template-columns: repeat(3,1fr); gap: 14px; margin: 18px 0 }
+.sample { display: flex; flex-direction: column; align-items: center; gap: 14px; padding: 22px 12px; text-align: center }
+.sample small { color: #d1c4b6; font-weight: 500 }
+.action {
+  position: relative; isolation: isolate; min-width: min(176px,100%); min-height: 52px;
+  max-width: 100%; padding: 12px 18px 16px; font: 750 17px/1.25 system-ui, sans-serif;
+  background: transparent; color: var(--ink); border: 0; --edge: var(--cut); filter: drop-shadow(0 2px 0 #0c0907);
+  --surface: #ffce80; --lip: #ffe7af; --depth: #875022; --side: #ce8038;
+}
+.action::before, .action::after { content: ""; position: absolute; z-index: -1; clip-path: var(--edge) }
+.action::before { inset: 0; background: linear-gradient(142deg,var(--lip) 0 22%,transparent 22%),linear-gradient(172deg,var(--lip) 0 23%,var(--side) 24% 47%,var(--depth) 48%) }
+.action::after {
+  inset: 2px 2px 4px;
+  background:
+    linear-gradient(133deg,var(--lip) 0 5%,transparent 5% 93%,var(--side) 93%),
+    linear-gradient(72deg,#bf742438 0 4%,transparent 4% 91%,#efa33b3d 91%),
+    linear-gradient(163deg,#fff3bf36 0 15%,transparent 15% 76%,#b05b1326 76%),
+    var(--surface);
+}
+.action span { display: inline-block }
+.rounded { --edge: inset(0 round 40px) }
+.barbed { --edge: polygon(0 0,15% 12%,27% 0,38% 10%,51% 0,62% 11%,80% 0,88% 10%,100% 0,94% 34%,100% 50%,94% 66%,100% 100%,83% 89%,75% 100%,60% 90%,49% 100%,38% 90%,24% 100%,16% 88%,0 100%,6% 65%,0 50%,6% 34%) }
+.action:enabled:hover, .hover { --lip: #fff7cd; --surface: #ffda8e }
+.action:enabled:active::before, .pressed::before { top: 2px }
+.action:enabled:active::after, .pressed::after { top: 4px; bottom: 2px }
+.action:enabled:active span, .pressed span { transform: translateY(2px) }
+.focused { outline: 3px solid var(--ivory); outline-offset: 4px }
+.action:disabled { --lip: #918775; --surface: #494339; --side: #635c50; --depth: #38342d; color: var(--paper); cursor: default; filter: none }
+.action:disabled::after { background: var(--surface) }
+.action[aria-pressed="true"] { --surface: #382d20; --side: #825021; --depth: #ffce80; color: var(--amber) }
+.action[aria-pressed="true"] span::before { content: "✓ "; color: var(--ivory) }
+.swatches { display: flex; gap: 4px; margin: 0 0 22px; flex-wrap: wrap }
+.swatches span { padding: 9px 14px; font: 650 13px/1.4 system-ui, sans-serif; flex: 1; text-align: center; white-space: nowrap }
+.proof { display: grid; place-items: center; padding: 12px; min-width: 0 }
+.proof img { display: block; width: min(100%, 355px); height: auto }
+#monster-fingers { margin-top: 26px; align-items: center }
+#monster-fingers .window { aspect-ratio: 2.2; border-color: #cb934e }
+#monster-fingers img { width: 193%; left: -41%; transform: translateY(-39%) }
+@media (max-width: 640px) {
+  #monster-fingers { grid-template-columns: 1fr }
+}
+#monsters:has(#light:checked) .proof.cutout { background: #f7f0df }
+#monsters:has(#dark:checked) .proof.cutout { background: #101112 }
+#monsters:has(#stone:checked) .proof.cutout { background: #695038 }
+#weapons select { font: inherit; padding: 0 12px; min-height: 48px; background: #272420; color: var(--paper); border: 1px solid #675648 }
+.weapon-card { position: relative; container-type: inline-size; width: min(100%, 355px); aspect-ratio: 2/3 }
+.weapon-card img { width: 100% }
+.weapon-card.ruins { --ink: var(--ivory) }
+/* The optional flat swatch lets the reader compare the painted bevel with its base colour. */
+.weapon-card .frame { position: absolute; inset: 0; box-shadow: inset 0 0 0 2.25cqw var(--weapon) }
+.frame::before, .frame::after {
+  content: ""; position: absolute; top: 2.44%; width: 16.6%; height: 15.14%; background: var(--weapon);
+  clip-path: polygon(0 0,100% 0,94% 5%,90% 5%,90% 100%,50% 75%,10% 100%,10% 5%,6% 5%);
+}
+.frame::before { left: 3.52% }
+.frame::after { right: 3.52% }
+#weapons:has(#paint:checked) .frame, #weapons:has(option[value=""]:checked) .inscription { display: none }
+.inscription { font: 400 10.7422cqw/1 Fatal, Georgia, serif; text-align: center; color: var(--ink) }
+.inscription .art { position: absolute; top: 0; left: 0; width: 100%; height: 72.265625%; object-fit: contain; object-position: center bottom; transform: scale(.7) }
+.inscription .type { position: absolute; left: 7.1289%; top: 5.3385%; width: 9.375%; height: 6.25% }
+.inscription .power { position: absolute; inset: 3.3854% 6.0547% auto auto; width: 11.5234%; height: 10.026%; display: grid; place-items: center; color: var(--ivory) }
+.inscription .panel { position: absolute; left: 7.6172%; top: 75%; width: 84.7656%; height: 22.526%; display: grid; align-content: center; justify-items: center }
+.inscription .rule {
+  width: 91.705%; height: 5.0781cqw; background: var(--ink);
+  clip-path: polygon(0 50%,45% 41%,46% 50%,45% 59%,0 50%,48% 50%,50% 11%,52% 50%,50% 89%,48% 50%,54% 50%,55% 41%,100% 50%,55% 59%,54% 50%);
+}
+.inscription .flavour { font: 600 5.1758cqw/1.02 Crimson, Georgia, serif; text-wrap: balance }
+@media (max-width: 780px) {
+  .samples { grid-template-columns: repeat(2,minmax(0,1fr)) }
+  .pair, .row { gap: 10px }
+  .window { aspect-ratio: 1.25 }
+  .proof { padding: 4px }
+  h1 { font-size: 36px }
+}
+@media (max-width: 530px) {
+  .samples { grid-template-columns: 1fr }
+  .sample { padding: 16px 12px; gap: 10px }
+  .pick { padding: 6px 10px }
+  .compare .window { aspect-ratio: 1.16 }
+  .compare:has(#full:checked) .window { aspect-ratio: 2/3 }
+  figcaption { font-size: 16px }
+  figcaption strong { font-size: 17px }
+  nav { gap: 12px }
+  header { gap: 4px }
+  .tools { font-size: 13px }
+}
+@media print {
+  * { print-color-adjust: exact }
+  header,footer,.tools { display: none }
+  section { break-before: page }
+  .compare { break-before: auto }
+  .samples { grid-template-columns: repeat(3,1fr) }
+  .sample,figure { break-inside: avoid }
+}
+</style>
+</head>
+<body>
+<header>
+  <div class="brand">Mostly Fatal</div>
+  <nav aria-label="Visual examples"><a href="#shape">Shape</a><a href="#buttons">Buttons</a><a href="#monsters">Monsters</a><a href="#weapons">Weapons</a></nav>
+</header>
+<main>
+  <section id="shape" class="compare">
+    <div class="tag">01 &nbsp; / &nbsp; Visual reference</div>
+    <h1>How angular?</h1>
+    <p>Keep the approved design on the right. Change the study on the left. Start with the brow and the turn at the temple, then check whether the shape still reads at thumbnail size.</p>
+    <div class="tools">
+      <fieldset>
+        <legend>Earlier study</legend>
+        <label class="pick"><input type="radio" name="study" id="round">Too round</label>
+        <label class="pick"><input type="radio" name="study" id="subtle" checked>Almost there</label>
+        <label class="pick"><input type="radio" name="study" id="spiked">Too sharp</label>
+      </fieldset>
+      <fieldset>
+        <legend>View both</legend>
+        <label class="pick"><input type="radio" name="view" id="detail" checked>Detail</label>
+        <label class="pick"><input type="radio" name="view" id="full">Full figure</label>
+        <label class="pick"><input type="radio" name="view" id="small">Thumbnail</label>
+      </fieldset>
+    </div>
+    <div class="pair">
+      <figure class="draft round">
+        <div class="window"><img src="references/round.png" alt="Earlier rounded skull and soft brow"></div>
+        <figcaption><strong>Too round</strong>The light rolls over a continuous dome. The eyebrow looks like a soft raised strip.</figcaption>
+      </figure>
+      <figure class="draft subtle">
+        <div class="window"><img src="references/subtle.png" alt="Same pose with more rounded bones"></div>
+        <figcaption><strong>Almost there</strong>The surface already has facets. The crown still follows a long curve and the ribs have rounded ends.</figcaption>
+      </figure>
+      <figure class="draft spiked">
+        <div class="window"><img src="references/spiked.png" alt="Exaggerated bone points projecting above and beside the skull"></div>
+        <figcaption><strong>Too sharp</strong>The brow and skull split into projecting tips. The outline competes with the expression.</figcaption>
+      </figure>
+      <figure class="approved">
+        <div class="window"><img src="../cards/assets/monsters/skeleton.png" alt="Approved gold-toothed Skeleton with a flattened crown and angular ribs"></div>
+        <figcaption><strong>Approved</strong>Follow the short flat top into the sloping temple. Notice the cut brow, shadow beneath it and shallow V of each rib.</figcaption>
+      </figure>
+    </div>
+  </section>
+
+  <section id="buttons">
+    <div class="tag">02 &nbsp; / &nbsp; Interface example</div>
+    <h2>Carry the cut into a button</h2>
+    <p>Use the same idea on a flat control. Long sides give the label room. Short cuts make the corners distinct. A sliver of light above a deeper edge gives the face weight.</p>
+    <div class="samples">
+      <div class="sample"><div class="action rounded">Draw</div><small>Too round · pill ends</small></div>
+      <div class="sample"><div class="action">Draw</div><small>Target · short corner cuts</small></div>
+      <div class="sample"><div class="action barbed">Draw</div><small>Too sharp · repeated points</small></div>
+    </div>
+    <div class="swatches" aria-label="Button colours">
+      <span style="background:#ffe7af;color:#321504">Lip · #FFE7AF</span>
+      <span style="background:#ffce80;color:#321504">Face · #FFCE80</span>
+      <span style="background:#875022;color:#fff">Base · #875022</span>
+      <span style="background:#321504;color:#ffe6b8">Ink · #321504</span>
+    </div>
+    <p>Try the <strong>Monsters</strong> toggle with a pointer, Tab and Space, or a tap. The check mark stays when the pointer leaves. The examples below illustrate a possible UI treatment and have no effect on gameplay.</p>
+    <div class="samples">
+      <div class="sample"><button type="button" class="action" aria-pressed="true" id="toggle"><span>Monsters</span></button><small>Live · toggle selection</small></div>
+      <div class="sample"><div class="action hover"><span>Draw</span></div><small>Hover · brighter lip</small></div>
+      <div class="sample"><div class="action focused"><span>Draw</span></div><small>Focus · separate outline</small></div>
+      <div class="sample"><div class="action pressed"><span>Draw</span></div><small>Press · 2 px of travel</small></div>
+      <div class="sample"><div class="action"><span>Start a new run</span></div><small>Rest · room for a longer verb phrase</small></div>
+      <div class="sample"><button type="button" class="action" disabled aria-describedby="why"><span>Flee</span></button><small id="why">Disabled · you fled the last room</small></div>
+    </div>
+  </section>
+
+  <section id="monsters">
+    <div class="tag">03 &nbsp; / &nbsp; Monsters</div>
+    <h2>Check the finished card</h2>
+    <p>Change the surface behind the cutout. Inspect the gaps between bones, the sword and the soft contact shadow. In the assembled card, check the space beneath the flags and above the slab.</p>
+    <div class="tools">
+      <fieldset>
+        <legend>Cutout background</legend>
+        <label class="pick"><input type="radio" name="back" id="dark" checked>Dark</label>
+        <label class="pick"><input type="radio" name="back" id="light">Light</label>
+        <label class="pick"><input type="radio" name="back" id="stone">Warm stone</label>
+      </fieldset>
+    </div>
+    <div class="row">
+      <figure><div class="proof cutout"><img src="../cards/assets/monsters/skeleton.png" alt="Transparent Skeleton on the chosen backdrop"></div>
+        <figcaption><strong>Art layer</strong>1024 × 1536 RGBA with the original padding.</figcaption></figure>
+      <figure><div class="proof"><img src="references/skeleton-card.png" alt="Skeleton in the Card Builder preview, with power 4 and the approved caption"></div>
+        <figcaption><strong>Card Builder</strong>The same art with the dungeon and all four overlays.</figcaption></figure>
+    </div>
+    <figure class="row" id="monster-fingers">
+      <div class="window"><img src="references/mummy-hand-study.png" alt="Mummy resting both hands on opposite arms. Four square-ended fingers bend together on each side."></div>
+      <figcaption>
+        <div class="tag">Required for monster hands</div>
+        <h2>Square fingers</h2>
+        <p>Give every visible finger a square cross-section from base to tip. Follow the lit top face as it bends at the knuckle. The darker side and blunt end show its thickness.</p>
+        <p>On Mummy, the fingers rest together on each arm. A single finger sticking out would read as pointing.</p>
+      </figcaption>
+    </figure>
+  </section>
+  <section id="weapons">
+    <div class="tag">04 &nbsp; / &nbsp; Weapons · Background studies</div>
+    <h2>Chest in the ruins</h2>
+    <p>Choose a weapon to compare its silhouette on both backgrounds. The approved chest is on the right. Try Dragon Slayer to check the long title and double-digit power.</p>
+    <div class="tools">
+      <fieldset>
+        <legend>Frame and flags</legend>
+        <label class="pick"><input type="radio" name="bronze" id="paint" checked>Painted bevel</label>
+        <label class="pick"><input type="radio" name="bronze" id="flat">Flat base #80602F</label>
+      </fieldset>
+      <fieldset>
+        <legend>Weapon on both cards</legend>
+        <select id="weapon" aria-label="Weapon card">
+          <option value="">Blank background</option>
+          <option value="2" data-caption="For disagreements of a more personal nature.">Dagger</option>
+          <option value="3" data-caption="A longsword, according to the receipt.">Short Sword</option>
+          <option value="4" data-caption="Originally intended for wood. Branched out.">War Axe</option>
+          <option value="5" data-caption="A dreadful thing to wake up to.">Morning Star</option>
+          <option value="6" data-caption="For those who value their personal space.">Longsword</option>
+          <option value="7" data-caption="Opens most doors. Even those marked pull.">Warhammer</option>
+          <option value="8" data-caption="Double-edged, for the indecisive.">Battle Axe</option>
+          <option value="9" data-caption="Requires both hands and most of the corridor.">Greatsword</option>
+          <option value="10" data-caption="Named during a particularly optimistic afternoon.">Dragon Slayer</option>
+        </select>
+      </fieldset>
+    </div>
+    <div class="row">
+      <figure>
+        <div class="proof"><div class="weapon-card">
+          <img src="references/weapon-distant-chest-bronze.png" alt="Bronze frame and flags with a small open chest on the right above a separate sandstone slab">
+          <div class="frame" aria-hidden="true"></div>
+        </div></div>
+        <figcaption><strong>A · Earlier study</strong>The small chest sits beside the weapon and the lettering falls on sandstone.</figcaption>
+      </figure>
+      <figure>
+        <div class="proof"><div class="weapon-card ruins">
+          <img src="../cards/backgrounds/weapons-default.png" alt="Antique Bronze flags above a blue-grey ruined passage and a deep empty oak chest fading into shadow">
+          <div class="frame" aria-hidden="true"></div>
+        </div></div>
+        <figcaption><strong>B · Approved background</strong>Ivory lettering sits in the shadow beneath the hinges. The sides of the chest remain visible.</figcaption>
+      </figure>
+    </div>
+    <template id="lettering">
+      <div class="inscription">
+        <img class="art" alt="">
+        <img class="type" src="../cards/overlays/crossed_swords.png" alt="Weapon">
+        <span class="power"></span>
+        <div class="panel"><span class="title"></span><span class="rule" aria-hidden="true"></span><span class="flavour"></span></div>
+      </div>
+    </template>
+  </section>
+</main>
+<footer><a href="../output/pdf/mostly-fatal-visual-style-v2.pdf">Illustrated guide (PDF)</a><a href="../docs/visual-style.md">Editable guide</a><a href="#shape">Return to the comparison</a></footer>
+<script>
+  const toggle = document.getElementById('toggle');
+  toggle.addEventListener('click', () => {
+    toggle.setAttribute('aria-pressed', String(toggle.getAttribute('aria-pressed') !== 'true'));
+  });
+  const weapon = document.getElementById('weapon');
+  const cards = document.querySelectorAll('.weapon-card');
+  for (const card of cards) card.append(document.getElementById('lettering').content.cloneNode(true));
+  function showWeapon() {
+    const option = weapon.selectedOptions[0];
+    for (const card of cards) {
+      const art = card.querySelector('.art');
+      if (option.value) {
+        const name = option.text.toLowerCase().replaceAll(' ', '-');
+        art.src = `../cards/assets/weapons/${name}.png`;
+      } else {
+        art.removeAttribute('src');
+      }
+      card.querySelector('.power').textContent = option.value;
+      card.querySelector('.title').textContent = option.value ? option.text : '';
+      card.querySelector('.flavour').textContent = option.dataset.caption || '';
+    }
+  }
+  weapon.addEventListener('change', showWeapon);
+  showWeapon();
+</script>
+</body>
+</html>

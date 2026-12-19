@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Mostly Fatal · Health chest colours</title>
+  <style>
+    @font-face { font-family: Fatal; src: url("../game/assets/fonts/mostly-fatal/mostly-fatal.ttf") }
+    :root { color-scheme: dark; --health: #b32626; accent-color: var(--health) }
+    body { margin: 0; background: #141312; color: #ffe6b8; font-family: system-ui, sans-serif }
+    main { max-width: 1424px; margin: 0 auto; padding: 20px; text-align: center }
+    section { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px }
+    figure { margin: 0 }
+    figcaption { font: clamp(18px, 2.15vw, 30px)/1.2 Fatal, Georgia, serif; margin-bottom: 12px }
+    .card { position: relative; aspect-ratio: 2 / 3 }
+    .card img, .card svg { display: block; width: 100%; height: 100% }
+    .card svg { position: absolute; inset: 0; fill: var(--health); pointer-events: none }
+    main:has(input:not(:checked)) .card svg { visibility: hidden }
+    label { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; margin-top: 12px; cursor: pointer }
+    input { width: 18px; height: 18px; margin: 0 }
+    @media (max-width: 820px) {
+      main { padding: 12px }
+      section { grid-template-columns: repeat(2, 1fr); gap: 16px 10px }
+      figcaption { margin-bottom: 6px; font-size: clamp(16px,4.5vw,26px) }
+    }
+  </style>
+</head>
+<body>
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <defs>
+      <!-- Cover the raised bronze lip on the reference and the small differences in painted edges. -->
+      <g id="health">
+        <path fill-rule="evenodd" d="M0 0H1024V1536H0Z M23 22H1000V1514H23Z"/>
+        <path d="M33 35H209L197 49H189V274L120 213L51 274V49H44Z"/>
+        <path d="M814 35H989L978 49H971V274L903 213L834 274V49H826Z"/>
+      </g>
+    </defs>
+  </svg>
+  <main>
+    <section aria-label="Health card backgrounds">
+      <figure>
+        <figcaption>Blue-grey</figcaption>
+        <div class="card">
+          <img src="../cards/backgrounds/weapons-default.png" alt="Original open chest and blue-grey stone arch">
+          <svg viewBox="0 0 1024 1536" aria-hidden="true"><use href="#health"/></svg>
+        </div>
+      </figure>
+      <figure>
+        <figcaption>A · Deep jade</figcaption>
+        <div class="card">
+          <img src="references/health-jade-v7a.png" alt="Open chest beneath deep jade stone arches">
+          <svg viewBox="0 0 1024 1536" aria-hidden="true"><use href="#health"/></svg>
+        </div>
+      </figure>
+      <figure>
+        <figcaption>B · Smoky plum</figcaption>
+        <div class="card">
+          <img src="references/health-plum-v7b.png" alt="Open chest beneath smoky plum stone arches">
+          <svg viewBox="0 0 1024 1536" aria-hidden="true"><use href="#health"/></svg>
+        </div>
+      </figure>
+      <figure>
+        <figcaption>C · Silver Ash · Approved</figcaption>
+        <div class="card">
+          <img src="references/health-silver-v7c.png" alt="Open chest beneath silver ash stone arches">
+          <svg viewBox="0 0 1024 1536" aria-hidden="true"><use href="#health"/></svg>
+        </div>
+      </figure>
+    </section>
+    <label><input type="checkbox" checked>Use the same crimson on all four cards</label>
+  </main>
+</body>
+</html>

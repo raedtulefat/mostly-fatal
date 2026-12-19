@@ -1,0 +1,54 @@
+import 'dart:async';
+
+import 'package:mostly_fatal/ui/stone.dart';
+import 'package:mostly_fatal/ui/stone_slider.dart';
+
+import 'package:flutter/foundation.dart' show kIsWeb;
+
+import 'package:mostly_fatal/menus/launch_message.dart';
+import 'package:flame/flame.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:flame/game.dart';
+import 'package:mostly_fatal/game.dart';
+import 'package:mostly_fatal/menus/menu_overlay.dart';
+
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  Flame.device.fullScreen();
+
+  final (_, _, sliderStone) = await (
+    loadReadingSpeed(),
+    stone.load(),
+    loadSliderStone(),
+  ).wait;
+  final game = ShellGame();
+  final menuReady = Completer<void>();
+
+  runApp(
+    MaterialApp(
+      title: 'Mostly Fatal',
+      theme: ThemeData(sliderTheme: stoneSliderTheme(sliderStone)),
+      debugShowCheckedModeBanner: false,
+      builder: (context, child) {
+        if (child == null) {
+          return const SizedBox.shrink();
+        }
+        return MediaQuery.withNoTextScaling(child: child);
+      },
+      home: Scaffold(
+        body: Stack(
+          fit: StackFit.expand,
+          children: [
+            GameWidget(game: game),
+            MenuOverlay(game: game, onReady: () => menuReady.complete()),
+            if (!kIsWeb)
+              LaunchMessage(
+                ready: Future.wait([game.loaded, menuReady.future])
+                    .then((_) {}),
+              ),
+          ],
+        ),
+      ),
+    ),
+  );
+}
