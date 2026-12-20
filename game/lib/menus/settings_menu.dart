@@ -7,6 +7,7 @@ import "package:mostly_fatal/game/dungeon/board_dialogs.dart";
 import "package:mostly_fatal/menus/launch_message.dart";
 import "package:mostly_fatal/menus/menu_overlay_types.dart";
 import "package:mostly_fatal/menus/menu_style.dart";
+import "package:mostly_fatal/settings/board_floor.dart";
 import "package:mostly_fatal/settings/game_settings_controller.dart";
 import "package:mostly_fatal/ui/menu_column.dart";
 import "package:mostly_fatal/ui/pixel/pixel_border_button.dart";
@@ -225,6 +226,9 @@ class _SettingsMenuBody extends StatelessWidget {
       spacing: 8,
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
+        const _SettingsSectionHeader("Board floor"),
+        const _BoardFloorPicker(),
+        const SizedBox(height: 12),
         const _SettingsSectionHeader("Configurations"),
         const ReadingSpeedControl(),
         _SettingsCheckboxRow(
@@ -372,6 +376,109 @@ class _SettingsMenuBody extends StatelessWidget {
           onPressed: () async => submit(),
         ),
       ],
+    );
+  }
+}
+
+class _BoardFloorPicker extends StatelessWidget {
+  const _BoardFloorPicker();
+
+  @override
+  Widget build(BuildContext context) => Center(
+    child: ConstrainedBox(
+      constraints: const BoxConstraints(maxWidth: 480),
+      child: ValueListenableBuilder<BoardFloor>(
+        valueListenable: boardFloor,
+        builder: (context, selected, _) => Row(
+          spacing: 12,
+          children: [
+            for (final floor in BoardFloor.values)
+              Expanded(child: _sample(floor, floor == selected)),
+          ],
+        ),
+      ),
+    ),
+  );
+
+  Widget _sample(BoardFloor floor, bool selected) {
+    const gold = Color(0xffffcf80);
+    return Semantics(
+      button: true,
+      inMutuallyExclusiveGroup: true,
+      selected: selected,
+      child: Material(
+        color: menuFillDark,
+        clipBehavior: Clip.antiAlias,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(9),
+          side: BorderSide(
+            color: selected ? gold : Colors.white30,
+            width: selected ? 2.5 : 1,
+          ),
+        ),
+        child: Ink.image(
+          image: AssetImage(floor.asset),
+          fit: BoxFit.cover,
+          alignment: Alignment.topCenter,
+          height: 102,
+          child: InkWell(
+            key: ValueKey('board-floor-${floor.name}'),
+            onTap: () => selectBoardFloor(floor),
+            focusColor: const Color(0x66fff4c8),
+            child: Stack(
+              fit: StackFit.expand,
+              children: [
+                const DecoratedBox(
+                  decoration: BoxDecoration(
+                    gradient: LinearGradient(
+                      begin: Alignment.topCenter,
+                      end: Alignment.bottomCenter,
+                      colors: [Colors.transparent, Color(0xed0b0604)],
+                      stops: [.40, 1],
+                    ),
+                  ),
+                ),
+                if (selected)
+                  const Positioned(
+                    right: 8,
+                    top: 8,
+                    child: DecoratedBox(
+                      decoration: BoxDecoration(
+                        color: gold,
+                        shape: BoxShape.circle,
+                      ),
+                      child: Padding(
+                        padding: EdgeInsets.all(3),
+                        child: Icon(
+                          Icons.check_rounded,
+                          size: 17,
+                          color: Color(0xff241209),
+                        ),
+                      ),
+                    ),
+                  ),
+                Positioned(
+                  bottom: 10,
+                  left: 8,
+                  right: 8,
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Text(
+                      floor.label,
+                      style: TextStyle(
+                        fontFamily: 'Crimson Pro',
+                        fontSize: 19,
+                        fontWeight: FontWeight.w600,
+                        color: selected ? gold : const Color(0xffffefcf),
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
     );
   }
 }

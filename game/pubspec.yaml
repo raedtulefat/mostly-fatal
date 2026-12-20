@@ -157,6 +157,9 @@ flutter:
         - asset: assets/fonts/imfellenglish/IMFeENrm28P.ttf
           weight: 400
   assets:
+    - assets/table/dungeon_stone.webp
+    - assets/table/walnut.webp
+    - assets/table/card_back.webp
     - assets/menu/reception.png
     - assets/menu/clerk.png
     - assets/menu/title-slab.png

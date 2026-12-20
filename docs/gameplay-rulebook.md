@@ -1,4 +1,4 @@
-# Mostly Fatal Gameplay Rulebook v1.1
+# Mostly Fatal Gameplay Rulebook v1.2
 
 *An Entirely Avoidable Adventure* · Living rules · 19 December 2026
 
@@ -32,16 +32,19 @@ After your third move, leave the fourth card face up. Draw three more to form th
 
 ## Playing a card
 
-**Playable build.** Drag a card to light up the places you can use it. Hold it over a target to check the cost, damage or healing before letting go. Release outside a target to cancel. Tap a card to read it and choose the same actions without dragging.
+**Playable build.** Your HP is at the top. Your weapon sits partly off the bottom edge of the table. Drag a card and hold it over a target to see the cost, damage or healing. Release away from a target to cancel.
 
-| Drag this | Onto this | Moves | What happens |
+**The whole bottom edge plays a room card.** Dropping a monster there always means fighting barehanded, even if it lands on your weapon. For an armed attack, move the weapon onto the monster.
+
+| Drag this | Where it goes | Moves | What happens |
 | --- | --- | --- | --- |
-| Weapon in the room | Weapon slot | 1 | Equip it, replacing any weapon you have. |
+| Weapon in the room | Bottom of the table | 1 | Equip it, replacing any weapon you have. |
 | Weapon in the room | Monster in the room | 2 | Equip the weapon, then attack. With only one move left, both cards stay put. |
 | Equipped weapon | Eligible monster | 1 | Fight and keep the weapon. The monster sets the next limit. |
-| Monster | Equipped weapon | 1 | Make the same armed attack in the opposite direction. |
-| Monster | Bare hands | 1 | Take full damage. Keep the weapon and its limit. |
-| Heart card | Health | 1 | Use the item. If you have already healed here, discard it. |
+| Monster | Bottom of the table | 1 | Take full damage. Keep the weapon and its limit. |
+| Heart card | Bottom of the table | 1 | Use the item. If you have already healed here, discard it. |
+
+**Tap a card** to turn it over and read its effects. Swipe left, right or up to put it back without spending a move. Swipe down on a room card to play it just as if you had dragged it to the bottom. Swiping down on your equipped weapon simply puts it back.
 
 **Flee** returns the whole room to the bottom of the deck when [allowed](#fleeing). A rejected move spends nothing. You can still deliberately take a fatal hit.
 
@@ -57,7 +60,7 @@ Suppose you start unarmed with **20 HP**. You see **Ogre (8)**, **Longsword (6)*
 | 2 | Fight the Ogre with it. You take 8 − 6 = 2 damage. | 18 | Power 7 or lower |
 | 3 | Eat the Apple to recover 2 HP. | 20 | Power 7 or lower |
 
-You can make moves 1 and 2 in one drag. Drop the Longsword onto the Ogre. At 18 HP you still have a choice. Drag the Apple to Health for the result above, or drag the equipped Longsword onto the Skeleton. The second attack costs one move and deals no damage to you. You carry the Apple, stay at 18 HP and can next attack a monster of power 3 or less with that sword.
+You can make moves 1 and 2 in one drag. Drop the Longsword onto the Ogre. At 18 HP you still have a choice. Drag the Apple to the bottom of the table for the result above, or drag the equipped Longsword onto the Skeleton. The second attack costs one move and deals no damage to you. You carry the Apple, stay at 18 HP and can next attack a monster of power 3 or less with that sword.
 
 If you ate the Apple, the Skeleton stays. Draw **Orc (7)**, **Bread (4)** and **Hydra (13)**. You now have four cards in front of you and **37** in the draw pile.
 
@@ -148,4 +151,6 @@ When a decision is confirmed, update its rule and example here, remove the resol
 
 | Date | Edition | Change |
 | --- | --- | --- |
-| 19 December 2026 | v1.1 | Added the drag and tap controls, both third moves in the opening, local resume, practice and the scoring choices used for playtesting. |\n| 18 December 2026 | v1.0 | Collected confirmed mechanics, worked through the opening and ending, and linked the pending decisions to the balance plan. |
+| 19 December 2026 | v1.2 | Added card flips, directional swipes and the shared bottom drop area. Clarified that an armed attack starts with the weapon. |
+| 19 December 2026 | v1.1 | Added the drag and tap controls, both third moves in the opening, local resume, practice and the scoring choices used for playtesting. |
+| 18 December 2026 | v1.0 | Collected confirmed mechanics, worked through the opening and ending, and linked the pending decisions to the balance plan. |

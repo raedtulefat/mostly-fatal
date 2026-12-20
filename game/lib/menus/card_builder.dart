@@ -619,7 +619,7 @@ class _CardBuilderTabState extends State<CardBuilderTab>
         return LayoutBuilder(
           builder: (context, size) {
             final wide = size.maxWidth >= 540 || size.maxHeight < 300;
-            return Column(
+            final builder = Column(
               children: [
                 _options(compact: size.maxWidth < 380),
                 Expanded(
@@ -635,6 +635,14 @@ class _CardBuilderTabState extends State<CardBuilderTab>
                 ),
               ],
             );
+            // Leave space for both headings and an actual card when the
+            // tab strip takes up most of a short landscape screen.
+            if (size.maxHeight < 220) {
+              return SingleChildScrollView(
+                child: SizedBox(height: 320, child: builder),
+              );
+            }
+            return builder;
           },
         );
       },

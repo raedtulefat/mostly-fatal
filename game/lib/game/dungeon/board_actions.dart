@@ -1,18 +1,18 @@
 import 'deck.dart';
 import 'run.dart';
 
-/// The four room positions and three permanent drop targets. A slot stays
-/// where it was dealt even if the neighbouring card has been resolved.
+/// The bottom is a single drop destination. The equipped card is a source
+/// inside it. Even directly over that card, a monster drop is barehanded.
 enum Spot {
   first,
   second,
   third,
   fourth,
-  hands,
   weapon,
-  health;
+  bottom;
 
   bool get inRoom => index < DungeonRun.roomSize;
+
   DungeonCard? card(DungeonRun run) {
     if (this == weapon) return run.weapon;
     return index < run.slots.length ? run.slots[index] : null;
@@ -22,18 +22,16 @@ enum Spot {
     if (destination == this) return null;
     final source = card(run);
     if (source == null) return null;
+    if (destination == bottom && inRoom) {
+      return switch (source.kind) {
+        Encounter.monster => Move.barehanded(source),
+        Encounter.health => Move.heal(source),
+        Encounter.weapon => Move.equip(source),
+      };
+    }
     final target = destination.card(run);
-    switch (source.kind) {
-      case Encounter.monster:
-        if (destination == hands) return Move.barehanded(source);
-        if (destination == weapon) return Move.attack(source);
-      case Encounter.health:
-        if (destination == health) return Move.heal(source);
-      case Encounter.weapon:
-        if (destination == weapon && inRoom) return Move.equip(source);
-        if (target != null && target.kind == Encounter.monster) {
-          return inRoom ? Move.combo(source, target) : Move.attack(target);
-        }
+    if (source.kind == Encounter.weapon && target?.kind == Encounter.monster) {
+      return inRoom ? Move.combo(source, target!) : Move.attack(target!);
     }
     return null;
   }
@@ -46,32 +44,24 @@ enum Spot {
   }
 
   String hint(DungeonRun run) {
-    final source = card(run);
-    if (this == weapon && source == null)
-      return 'Drag a weapon here to equip it.';
-    if (this == hands) return 'Drag a monster here to fight barehanded.';
-    if (this == health) return 'Drag a health item here to use it.';
-    return switch (source!.kind) {
+    final source = card(run)!;
+    return switch (source.kind) {
       Encounter.monster =>
-        run.weapon == null
-            ? 'Drag to Bare hands, or equip a weapon first.'
-            : run.blocked(Move.attack(source)) != null
-            ? 'Too strong for this weapon. Drag to Bare hands for full damage.'
-            : 'Drag to Bare hands or your equipped weapon.',
+        'Drag down to fight barehanded for ${source.power} damage.',
       Encounter.weapon when this == weapon =>
         choices(run).any((m) => run.blocked(m) == null)
-            ? 'Drag to a lit monster to attack.'
+            ? 'Drag onto a lit monster to attack.'
             : 'No monster here can be fought with this weapon.',
       Encounter.weapon when run.movesLeft < 2 =>
-        'One move left. Drag to Weapon to equip.',
+        'One move left. Drag down to equip.',
       Encounter.weapon =>
         run.cards.any((card) => card.kind == Encounter.monster)
-            ? 'Drag to Weapon to equip or to a monster for two moves.'
-            : 'Drag to Weapon to equip for one move.',
+            ? 'Drag down to equip or onto a monster to attack.'
+            : 'Drag down to equip.',
       Encounter.health =>
         run.healUsed
-            ? 'Healing used. Drag to Health to discard for one move.'
-            : 'Drag to Health to use this item.',
+            ? 'Healing used. Drag down to discard.'
+            : 'Drag down to use this item.',
     };
   }
 }
@@ -108,10 +98,12 @@ String preview(DungeonRun run, Move move) {
   if (move.isFight) {
     final danger = run.hp + delta <= 0;
     final damage = danger ? '${-delta} damage · Fatal' : '${-delta} damage';
-    final replacing = move.newWeapon != null && run.weapon != null
-        ? 'Replace ${run.weapon!.name} · '
-        : '';
-    return '$replacing$name · $damage · $cost';
+    final prefix = move.kind == MoveKind.barehanded
+        ? 'Bare hands'
+        : move.newWeapon != null && run.weapon != null
+        ? 'Replace ${run.weapon!.name} · $name'
+        : name;
+    return '$prefix · $damage · $cost';
   }
   if (move.kind == MoveKind.equip) {
     final old = run.weapon;

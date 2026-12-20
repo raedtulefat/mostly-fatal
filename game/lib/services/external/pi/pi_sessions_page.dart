@@ -1,4 +1,6 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:mostly_fatal/ui/modal.dart';
+import 'package:mostly_fatal/ui/pixel/pixel_border_button.dart';
 
 import 'package:mostly_fatal/menus/menu_style.dart';
 import 'package:mostly_fatal/services/external/pi/pi_bridge_client.dart';
@@ -71,9 +73,9 @@ class _PiSessionsPageState extends State<PiSessionsPage> {
   }
 
   Future<void> _newSession() async {
-    final created = await showModalBottomSheet<_NewSessionResult>(
+    final created = await showGameSheet<_NewSessionResult>(
       context: context,
-      isScrollControlled: true,
+      title: 'New session',
       builder: (_) => _NewSessionSheet(client: _client()),
     );
 
@@ -305,58 +307,39 @@ class _NewSessionSheetState extends State<_NewSessionSheet> {
 
   @override
   Widget build(BuildContext context) {
-    final bottom = MediaQuery.of(context).viewInsets.bottom;
-
-    return Padding(
-      padding: EdgeInsets.only(bottom: bottom),
-      child: SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.all(16),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              const Text(
-                'New session',
-                style: TextStyle(fontWeight: FontWeight.w700, fontSize: 16),
-              ),
-              const SizedBox(height: 12),
-              TextField(
-                controller: _nameController,
-                decoration: const InputDecoration(
-                  labelText: 'Name',
-                ),
-              ),
-              const SizedBox(height: 12),
-              DropdownButtonFormField<String>(
-                initialValue: _agent,
-                items: _agents
-                    .map(
-                      (a) => DropdownMenuItem(
-                        value: a,
-                        child: Text(a),
-                      ),
-                    )
-                    .toList(),
-                onChanged: _busy ? null : (v) => setState(() => _agent = v),
-                decoration: const InputDecoration(
-                  labelText: 'Agent (project)',
-                ),
-              ),
-              const SizedBox(height: 12),
-              FilledButton(
-                onPressed: _busy ? null : _start,
-                child: _busy
-                    ? const SizedBox(
-                        width: 18,
-                        height: 18,
-                        child: CircularProgressIndicator(strokeWidth: 2),
-                      )
-                    : const Text('Start'),
-              ),
-            ],
+    return SingleChildScrollView(
+      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 8),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          TextField(
+            controller: _nameController,
+            style: modalCopy,
+            decoration: const InputDecoration(labelText: 'Name'),
           ),
-        ),
+          const SizedBox(height: 12),
+          DropdownButtonFormField<String>(
+            initialValue: _agent,
+            isExpanded: true,
+            dropdownColor: menuFillDark,
+            style: modalCopy,
+            items: [
+              for (final agent in _agents)
+                DropdownMenuItem(
+                  value: agent,
+                  child: Text(agent, overflow: TextOverflow.ellipsis),
+                ),
+            ],
+            onChanged: _busy ? null : (v) => setState(() => _agent = v),
+            decoration: const InputDecoration(labelText: 'Agent (project)'),
+          ),
+          const SizedBox(height: 18),
+          PixelBorderButton(
+            label: _busy ? 'Starting…' : 'Start',
+            onPressed: _busy ? null : _start,
+          ),
+        ],
       ),
     );
   }

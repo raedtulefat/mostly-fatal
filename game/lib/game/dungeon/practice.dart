@@ -1,4 +1,6 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:mostly_fatal/ui/menu_column.dart';
+import 'package:mostly_fatal/ui/modal.dart';
 import 'package:mostly_fatal/ui/pixel/pixel_border_button.dart';
 
 import 'board.dart';
@@ -47,33 +49,33 @@ class _PracticePageState extends State<PracticePage> {
     final visible = run.cards.map((c) => c.name).toSet();
     if (run.number == 1) {
       if (run.played == 0)
-        return 'Drag the Longsword onto the Ogre to equip and attack in two moves.';
+        return 'Drag the Longsword onto the Ogre. It costs two moves.';
       if (run.weapon != null &&
           run.lastKill == null &&
           visible.contains('Ogre')) {
-        return 'Drag the equipped Longsword onto the Ogre. You’ll take 2 damage.';
+        return 'Drag your sword onto the Ogre. You’ll take 2 damage.';
       }
       if (run.lastKill?.name == 'Ogre' && visible.contains('Skeleton')) {
-        return 'Drag your sword onto the Skeleton or the Apple to Health. The other card stays.';
+        return 'Sword to Skeleton, or Apple down to heal.';
       }
     }
     if (run.number == 2) {
       if (run.lastKill?.name == 'Ogre' && visible.contains('Orc')) {
-        return 'The Orc is weaker than the Ogre. Drag your sword onto the Orc.';
+        return 'Drag your sword onto the weaker Orc.';
       }
       if (run.lastKill?.name == 'Skeleton' && visible.contains('Orc')) {
-        return 'Your sword needs a weaker monster. Drag the Orc to Bare hands.';
+        return 'The Orc is too strong for your sword. Drag it down to fight barehanded.';
       }
       if (run.hp < DungeonRun.maxHp &&
           !run.healUsed &&
           visible.contains('Bread')) {
-        return 'Drag the Bread to Health. Only your first heart card here can heal.';
+        return 'Drag the Bread down. Only the first item here can heal.';
       }
       if (run.lastKill?.name == 'Orc' && visible.contains('Skeleton')) {
         return 'Drag your sword onto the Skeleton. You’ll take no damage.';
       }
       if (run.healUsed && visible.contains('Apple')) {
-        return 'Drag the Apple to Health to discard it. You’ve already healed here.';
+        return 'You’ve healed here. Drag the Apple down to discard it.';
       }
     }
     return null;
@@ -88,34 +90,33 @@ class _PracticePageState extends State<PracticePage> {
   void _exit() => Navigator.of(context).pop();
 
   Future<void> _menu() async {
-    final action = await showDialog<String>(
+    final action = await showGameModal<String>(
       context: context,
-      builder: (context) => SimpleDialog(
-        title: const Text('Practice'),
-        children: [
-          const Padding(
-            padding: EdgeInsets.symmetric(horizontal: 24, vertical: 12),
-            child: Text(
-              'Clear two rooms. Practice leaves your saved run untouched.',
-            ),
-          ),
-          for (final label in [
-            'Resume',
-            'How to play',
-            'Start again',
-            'Main menu',
-          ])
-            SimpleDialogOption(
-              onPressed: () => Navigator.pop(context, label),
-              child: SizedBox(
-                height: 40,
-                child: Align(
-                  alignment: Alignment.centerLeft,
-                  child: Text(label),
-                ),
+      title: 'Practice',
+      builder: (dialog) => SingleChildScrollView(
+        child: MenuColumn(
+          spacing: 9,
+          children: [
+            const Padding(
+              padding: EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+              child: Text(
+                'Clear two rooms. Practice leaves your saved run untouched.',
+                style: modalCopy,
+                textAlign: TextAlign.center,
               ),
             ),
-        ],
+            for (final label in [
+              'Resume',
+              'How to play',
+              'Start again',
+              'Main menu',
+            ])
+              PixelBorderButton(
+                label: label,
+                onPressed: () => Navigator.pop(dialog, label),
+              ),
+          ],
+        ),
       ),
     );
     if (!mounted) return;
@@ -136,37 +137,17 @@ class _PracticePageState extends State<PracticePage> {
       listenable: _practice,
       builder: (context, _) {
         if (_practice.run!.cleared >= 2) {
-          return SafeArea(
-            child: Center(
-              child: SingleChildScrollView(
-                padding: const EdgeInsets.all(18),
-                child: ConstrainedBox(
-                  constraints: const BoxConstraints(maxWidth: 390),
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      const Text(
-                        'Practice complete',
-                        style: TextStyle(color: amber, fontSize: 26),
-                      ),
-                      const SizedBox(height: 8),
-                      const Text(
-                        'You cleared two rooms. In a full run, survive all 44 cards. Face both cards in the last room.',
-                        textAlign: TextAlign.center,
-                        style: TextStyle(color: ivory, fontSize: 17),
-                      ),
-                      const SizedBox(height: 22),
-                      PixelBorderButton(label: 'Main menu', onPressed: _exit),
-                      const SizedBox(height: 12),
-                      PixelBorderButton(
-                        label: 'Try again',
-                        onPressed: _practice.start,
-                      ),
-                    ],
-                  ),
-                ),
+          return TableResult(
+            title: 'Practice complete',
+            children: [
+              const Text(
+                'You cleared two rooms. In a full run, survive all 44 cards. Face both cards in the last room.',
+                textAlign: TextAlign.center,
+                style: modalCopy,
               ),
-            ),
+              PixelBorderButton(label: 'Main menu', onPressed: _exit),
+              PixelBorderButton(label: 'Try again', onPressed: _practice.start),
+            ],
           );
         }
         return DungeonBoard(

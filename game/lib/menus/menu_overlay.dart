@@ -18,14 +18,16 @@ import 'package:mostly_fatal/ui/modal.dart';
 import 'package:mostly_fatal/ui/pixel/pixel_border_button.dart';
 
 const String _kTestHubFocusText =
-    'Follow the rulebook link from the game overview. Check the links to '
-    'the deck and balance spec, then compare the first room with How to Play.';
+    'Follow a speck beside the torch. It should fall slowly, curve from '
+    'side to side and fade before it reaches the desk.';
 const String _kQaPromptFallbackText =
-    'Try the first room in the rulebook. Drag the Longsword onto the Ogre. '
-    'Check that you have 18 HP and one move left.';
+    'Watch the dust settle at different speeds. Check that Reduce Motion '
+    'keeps the dust and torch still.';
 
 class MenuOverlay extends StatefulWidget {
-  const MenuOverlay({required this.game, this.onReady}) : super();
+  const MenuOverlay({required this.game, this.onReady, this.launchComplete})
+    : super();
+  final Future<void>? launchComplete;
   final VoidCallback? onReady;
 
   static const String testHubFocusText = _kTestHubFocusText;
@@ -327,6 +329,7 @@ class _MenuOverlayState extends State<MenuOverlay> {
               excluding: suspended,
               child: DungeonBoard(
                 session: widget.game.session,
+                launchComplete: widget.launchComplete,
                 onMenu: _toggleGameMenu,
                 onRestart: _restart,
                 onLeave: _handleExitToMenu,

@@ -1,11 +1,16 @@
+import 'dart:async';
 import 'dart:ui' show PointerDeviceKind;
 
+import 'package:flutter/services.dart' show LogicalKeyboardKey;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mostly_fatal/game/dungeon/board.dart';
 import 'package:mostly_fatal/game/dungeon/board_actions.dart';
 import 'package:mostly_fatal/game/dungeon/board_widgets.dart';
+import 'package:mostly_fatal/game/dungeon/card_stock.dart';
 import 'package:mostly_fatal/game/dungeon/deck.dart';
+import 'package:mostly_fatal/game/dungeon/run.dart';
+import 'package:mostly_fatal/game/dungeon/table_flights.dart';
 import 'package:mostly_fatal/game/dungeon/session.dart';
 import 'package:mostly_fatal/menus/card_layers.dart' show LayeredCard;
 
@@ -14,15 +19,37 @@ import 'fixtures.dart';
 Finder keyed(String name) => find.byKey(ValueKey(name));
 Finder slot(Spot s) => keyed('spot-${s.name}');
 
+void expectPile(WidgetTester tester, int count) {
+  final pile = find.byType(DrawPile);
+  expect(find.descendant(of: pile, matching: find.byType(Text)), findsNothing);
+  final label = count == 0
+      ? 'Draw pile empty'
+      : 'Draw pile, $count ${count == 1 ? "card" : "cards"} remaining';
+  expect(find.bySemanticsLabel(label), findsOneWidget);
+  if (count == 0) {
+    expect(keyed('draw-pile'), findsNothing);
+    return;
+  }
+  final stock = tester.widget<CardStock>(keyed('draw-pile'));
+  expect(stock.stack, count);
+  expect(stock.child, isA<PrintedBack>());
+  expect(
+    stock.pose.centre,
+    tester.widget<DrawPile>(pile).layout.deckTop(count).centre,
+  );
+}
+
 Future<DungeonSession> mount(
   WidgetTester tester,
   Size size, {
   List<DungeonCard> Function() deck = firstRoom,
   bool reduced = false,
+  Future<void>? launchComplete,
 }) async {
   tester.view.devicePixelRatio = 1;
   tester.view.physicalSize = size;
   addTearDown(tester.view.reset);
+  await loadTableArt(tester, deck);
   final session = DungeonSession(deal: deck, persist: false)..start();
   await tester.pumpWidget(
     MaterialApp(
@@ -31,6 +58,7 @@ Future<DungeonSession> mount(
           data: MediaQueryData(size: size, disableAnimations: reduced),
           child: DungeonBoard(
             session: session,
+            launchComplete: launchComplete,
             onMenu: () {},
             onRestart: session.start,
             onLeave: () {},
@@ -71,6 +99,121 @@ Future<void> drag(
 }
 
 void main() {
+  testWidgets(
+    'the first deal waits for launch and the whole pile precedes a fresh deal',
+    (tester) async {
+      final gate = Completer<void>();
+      final session = await mount(
+        tester,
+        const Size(390, 844),
+        launchComplete: gate.future,
+      );
+      expectPile(tester, 44);
+      expect(keyed('flight-deal-Ogre'), findsNothing);
+      await tester.pump(const Duration(seconds: 1));
+      expectPile(tester, 44);
+      gate.complete();
+      await tester.pump();
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 125));
+      expectPile(tester, 42);
+      expect(keyed('flight-deal-Ogre'), findsOneWidget);
+      await tester.tap(keyed('flee'));
+      expect(session.moves, isEmpty);
+      await tester.pumpAndSettle();
+      expectPile(tester, 40);
+      await tester.tap(keyed('flee'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 400));
+      expect(keyed('flight-tuck-Ogre'), findsOneWidget);
+      expect(keyed('flight-deal-Orc'), findsNothing);
+      final stack = tester.widget<Stack>(
+        find.descendant(
+          of: find.byType(TableFlights),
+          matching: find.byWidgetPredicate(
+            (w) =>
+                w is Stack &&
+                w.children.any(
+                  (c) => c.key == const ValueKey('flight-tuck-Ogre'),
+                ),
+          ),
+        ),
+      );
+      expect(
+        stack.children.indexWhere(
+          (w) => w.key == const ValueKey('flight-tuck-Ogre'),
+        ),
+        lessThan(stack.children.indexWhere((w) => w is DrawPile)),
+      );
+      await tester.pump(const Duration(milliseconds: 360));
+      expectPile(tester, 44);
+      expect(keyed('flight-deal-Orc'), findsNothing);
+      await tester.pump(const Duration(milliseconds: 50));
+      expect(keyed('flight-deal-Orc'), findsOneWidget);
+      await tester.pumpAndSettle();
+      expect(find.byType(TableFlights), findsNothing);
+      expectPile(tester, 40);
+      expect(session.run!.flees, 1);
+    },
+  );
+
+  testWidgets(
+    'reduced motion, keyboard attacks and down to play do not need a drag',
+    (tester) async {
+      final gate = Completer<void>();
+      final session = await mount(
+        tester,
+        const Size(375, 812),
+        reduced: true,
+        launchComplete: gate.future,
+      );
+      expect(find.byType(TableFlights), findsNothing);
+      expectPile(tester, 40);
+      gate.complete();
+      Future<void> key(Spot spot, LogicalKeyboardKey key) async {
+        await tester.tap(slot(spot));
+        await tester.pump();
+        expect(keyed('inspected-card'), findsOneWidget);
+        await tester.sendKeyEvent(key);
+        await tester.pump();
+        expect(keyed('inspected-card'), findsNothing);
+        expect(find.byType(TableFlights), findsNothing);
+      }
+
+      await key(Spot.second, LogicalKeyboardKey.digit1);
+      expect(session.run!.hp, 18);
+      expect(session.run!.played, 2);
+      await key(Spot.weapon, LogicalKeyboardKey.digit3);
+      expect(session.run!.lastKill, card('Skeleton'));
+      await key(Spot.first, LogicalKeyboardKey.arrowDown);
+      expect(session.run!.hp, 20);
+      expect(session.run!.healUsed, isTrue);
+    },
+  );
+
+  testWidgets(
+    'all 44 card backs fit, describe the card and contain no buttons',
+    (tester) async {
+      for (final card in DungeonCard.deck) {
+        final run = DungeonRun.start(withOpening([card.name]));
+        await tester.pumpWidget(
+          MaterialApp(
+            home: Center(
+              child: SizedBox(
+                width: 160,
+                height: 240,
+                child: CardDetailsBack(run: run, spot: Spot.first),
+              ),
+            ),
+          ),
+        );
+        expect(find.text(card.name), findsOneWidget);
+        expect(find.text(card.details.flavour), findsOneWidget);
+        expect(find.byType(ButtonStyleButton), findsNothing);
+        expect(tester.takeException(), isNull, reason: card.name);
+      }
+    },
+  );
   for (final size in [
     const Size(320, 568),
     const Size(390, 844),
@@ -99,23 +242,25 @@ void main() {
       expect(session.run!.weapon, card('Longsword'));
       expect(find.text('2/3 played'), findsOneWidget);
       expect(find.text('Up to 7'), findsOneWidget);
-      expect(find.byType(EmptySlot), findsNWidgets(2));
+      expect(slot(Spot.first), findsNothing);
+      expect(slot(Spot.second), findsNothing);
+      expect(slot(Spot.weapon), findsOneWidget);
       await drag(tester, Spot.weapon, Spot.third);
       expect(session.run!.number, 2);
       expect(session.run!.lastKill, card('Skeleton'));
       expect(session.run!.cards.first, card('Apple'));
       expect(session.run!.hp, 18);
       expect(find.text('Up to 3'), findsOneWidget);
-      expect(find.text('37 in deck'), findsOneWidget);
+      expectPile(tester, 37);
       final before = session.run;
       await drag(tester, Spot.weapon, Spot.second);
       expect(session.run, same(before));
       expect(find.textContaining('below power 4'), findsOneWidget);
-      await drag(tester, Spot.first, Spot.health);
+      await drag(tester, Spot.first, Spot.bottom);
       expect(session.run!.hp, 20);
-      await drag(tester, Spot.second, Spot.hands);
+      await drag(tester, Spot.second, Spot.bottom);
       expect(session.run!.hp, 13);
-      await drag(tester, Spot.third, Spot.health);
+      await drag(tester, Spot.third, Spot.bottom);
       expect(session.run!.number, 3);
       expect(session.run!.hp, 13);
       expect(session.run!.cards.first, card('Hydra'));
@@ -123,31 +268,56 @@ void main() {
     });
   }
 
-  testWidgets('wide phones keep the weapon value legible below its art', (
+  testWidgets(
+    'the hand bleeds off-screen and the full width accepts any room card',
+    (tester) async {
+      final game = await mount(tester, const Size(402, 759));
+      expect(find.text('Bare hands'), findsNothing);
+      expect(find.text('Equip here'), findsNothing);
+      expect(tester.getCenter(keyed('hp')).dy, lessThan(70));
+      final drop = tester.getRect(slot(Spot.bottom));
+      expect(drop.width, 402);
+      expect(drop.bottom, 759);
+      await drag(tester, Spot.second, Spot.first);
+      final weapon = tester.getRect(slot(Spot.weapon));
+      expect((759 - weapon.top) / weapon.height, closeTo(.70, .035));
+      expect(find.text('Up to 7'), findsOneWidget);
+      final held = await lift(tester, Spot.third, Spot.weapon);
+      expect(find.text('Bare hands · 4 damage · 1 move'), findsOneWidget);
+      await held.up();
+      await tester.pumpAndSettle();
+      expect(game.run!.hp, 14);
+      expect(game.run!.lastKill, card('Ogre'));
+      expect(game.run!.weapon, card('Longsword'));
+      expect(game.run!.cards.first, card('Apple'));
+      expect(
+        (tester.getCenter(slot(Spot.weapon)) - weapon.center).distance,
+        lessThan(.001),
+      );
+    },
+  );
+
+  testWidgets('the visible draw pile stays part of the bottom drop area', (
     tester,
   ) async {
-    await mount(tester, const Size(402, 759));
-    await drag(tester, Spot.second, Spot.first);
-    final thumb = find.descendant(
-      of: slot(Spot.weapon),
-      matching: find.byType(CardFace),
-    );
-    final caption = find.text('Longsword · 6');
-    expect(
-      tester.getBottomLeft(thumb).dy,
-      lessThan(tester.getTopLeft(caption).dy),
-    );
-    expect(
-      tester.getBottomLeft(caption).dy,
-      lessThan(tester.getBottomLeft(slot(Spot.weapon)).dy),
-    );
-    expect(find.text('Up to 7'), findsOneWidget);
-    final moving = await lift(tester, Spot.third, Spot.hands);
-    final preview = tester.getBottomLeft(keyed('move-feedback'));
-    final dragImage = find.byType(CardFace).last;
-    expect(tester.getTopLeft(dragImage).dy, greaterThanOrEqualTo(preview.dy));
-    await moving.cancel();
+    final game = await mount(tester, const Size(390, 844));
+    const point = Offset(32, 769);
+    final stock = tester.widget<CardStock>(keyed('draw-pile'));
+    expect(stock.pose.contains(point), isTrue);
+    await tester.tapAt(point);
     await tester.pumpAndSettle();
+    expect(game.moves, isEmpty);
+    expect(keyed('inspected-card'), findsNothing);
+    for (final source in [Spot.second, Spot.first, Spot.fourth]) {
+      final start = tester.getCenter(slot(source));
+      await tester.dragFrom(start, point - start);
+      await tester.pumpAndSettle();
+    }
+    expect(game.run!.weapon, card('Longsword'));
+    expect(game.run!.lastKill, isNull);
+    expect(game.run!.hp, 14);
+    expect(game.run!.number, 2);
+    expectPile(tester, 37);
   });
 
   testWidgets(
@@ -168,31 +338,32 @@ void main() {
     },
   );
 
-  testWidgets('drag to slot, reverse attack, replacement, then attack', (
-    tester,
-  ) async {
-    final session = await mount(
-      tester,
-      const Size(430, 932),
-      deck: () =>
-          withOpening(['Longsword', 'Ogre', 'Dagger', 'Skeleton', 'Rat']),
-    );
-    await drag(tester, Spot.first, Spot.weapon);
-    expect(session.run!.played, 1);
-    expect(session.run!.weapon, card('Longsword'));
-    await drag(tester, Spot.second, Spot.weapon);
-    expect(session.run!.played, 2);
-    expect(session.run!.lastKill, card('Ogre'));
-    final old = session.run;
-    await drag(tester, Spot.third, Spot.fourth);
-    expect(session.run, same(old));
-    expect(find.textContaining('need two moves'), findsOneWidget);
-    await drag(tester, Spot.third, Spot.weapon);
-    expect(session.run!.weapon, card('Dagger'));
-    expect(session.run!.lastKill, isNull);
-    await drag(tester, Spot.weapon, Spot.first);
-    expect(session.run!.hp, 16);
-  });
+  testWidgets(
+    'drag down, armed attack, blocked combo, replacement, then attack',
+    (tester) async {
+      final session = await mount(
+        tester,
+        const Size(430, 932),
+        deck: () =>
+            withOpening(['Longsword', 'Ogre', 'Dagger', 'Skeleton', 'Rat']),
+      );
+      await drag(tester, Spot.first, Spot.bottom);
+      expect(session.run!.played, 1);
+      expect(session.run!.weapon, card('Longsword'));
+      await drag(tester, Spot.weapon, Spot.second);
+      expect(session.run!.played, 2);
+      expect(session.run!.lastKill, card('Ogre'));
+      final old = session.run;
+      await drag(tester, Spot.third, Spot.fourth);
+      expect(session.run, same(old));
+      expect(find.textContaining('need two moves'), findsOneWidget);
+      await drag(tester, Spot.third, Spot.bottom);
+      expect(session.run!.weapon, card('Dagger'));
+      expect(session.run!.lastKill, isNull);
+      await drag(tester, Spot.weapon, Spot.first);
+      expect(session.run!.hp, 16);
+    },
+  );
 
   testWidgets(
     'invalid drops, extra fingers, cancellation and rotation are safe',
@@ -224,33 +395,56 @@ void main() {
     },
   );
 
-  testWidgets('tap to inspect, cancel or commit with accessible labels', (
+  testWidgets('flip to read details, then swipe back without playing', (
     tester,
   ) async {
     final session = await mount(tester, const Size(320, 568));
     expect(find.bySemanticsLabel('Longsword, weapon, power 6'), findsOneWidget);
-    await tester.tap(slot(Spot.second));
-    await tester.pumpAndSettle();
-    expect(find.byType(Dialog), findsOneWidget);
-    expect(find.textContaining('Equip and attack Ogre'), findsOneWidget);
-    await tester.ensureVisible(keyed('close-inspection'));
-    await tester.tap(keyed('close-inspection'));
-    await tester.pumpAndSettle();
-    expect(session.run!.played, 0);
-    await tester.tap(slot(Spot.second));
-    await tester.pumpAndSettle();
-    final combo = keyed('action-equipAndAttack-Ogre');
-    await tester.ensureVisible(combo);
-    await tester.tap(combo);
-    await tester.pumpAndSettle();
-    expect(session.run!.played, 2);
-    await tester.tap(slot(Spot.fourth));
-    await tester.pumpAndSettle();
-    await tester.tap(keyed('action-heal-Apple'));
-    await tester.pumpAndSettle();
-    expect(session.run!.hp, 20);
+    final start = tester.getCenter(slot(Spot.second));
+    for (final delta in [
+      const Offset(-110, 0),
+      const Offset(111, 2),
+      const Offset(0, -120),
+      const Offset(100, 60),
+    ]) {
+      await tester.tap(slot(Spot.second));
+      await tester.pumpAndSettle();
+      expect(find.byType(Dialog), findsNothing);
+      expect(find.text('Longsword'), findsWidgets);
+      expect(find.textContaining('Blocks up to 6'), findsOneWidget);
+      expect(find.byType(OutlinedButton), findsNothing);
+      await tester.drag(keyed('inspected-card'), delta);
+      await tester.pumpAndSettle();
+      expect(keyed('inspected-card'), findsNothing);
+      expect(session.moves, isEmpty);
+      expect(tester.getCenter(slot(Spot.second)), start);
+    }
+  });
+
+  testWidgets('swipe down on details equips, fights barehanded and heals', (
+    tester,
+  ) async {
+    final session = await mount(tester, const Size(390, 844));
+    Future<void> swipe(Spot spot) async {
+      await tester.tap(slot(spot));
+      await tester.pumpAndSettle();
+      await tester.drag(keyed('inspected-card'), const Offset(0, 145));
+      await tester.pumpAndSettle();
+      expect(keyed('inspected-card'), findsNothing);
+    }
+
+    await swipe(Spot.second);
+    expect(session.run!.weapon, card('Longsword'));
+    await swipe(Spot.weapon);
+    expect(session.run!.played, 1);
+    await swipe(Spot.first);
+    expect(session.run!.hp, 12);
+    expect(session.run!.lastKill, isNull);
+    await swipe(Spot.fourth);
+    expect(session.run!.hp, 14);
     expect(session.run!.number, 2);
-    expect(session.run!.lastKill, card('Ogre'));
+    expect(session.run!.cards.first, card('Skeleton'));
+    expect(session.moves, hasLength(3));
   });
 
   testWidgets('flee moves all cards, disabled twice in a row and mid-room', (
@@ -264,7 +458,7 @@ void main() {
     await tester.tap(keyed('flee'), warnIfMissed: false);
     await tester.pumpAndSettle();
     expect(session.run, same(state));
-    await drag(tester, Spot.first, Spot.hands);
+    await drag(tester, Spot.first, Spot.bottom);
     await tester.tap(keyed('flee'), warnIfMissed: false);
     await tester.pumpAndSettle();
     expect(session.run!.played, 1);
@@ -279,9 +473,9 @@ void main() {
       const Size(568, 280),
       deck: () => withOpening(['Ancient Dragon', 'Ogre']),
     );
-    await drag(tester, Spot.first, Spot.hands);
+    await drag(tester, Spot.first, Spot.bottom);
     expect(session.run!.hp, 6);
-    await drag(tester, Spot.second, Spot.hands);
+    await drag(tester, Spot.second, Spot.bottom);
     expect(find.text('Defeat'), findsOneWidget);
     expect(find.text('Score -188'), findsOneWidget);
     expect(find.byType(LayeredCard), findsNothing);
@@ -308,6 +502,7 @@ void main() {
         final run = session.run!;
         expect(run.finished, isFalse, reason: 'stopped at $i');
         expect(run.resolved, i);
+        expectPile(tester, run.draw.length);
         final source = Spot
             .values[!bonus && i == 42 ? 1 : run.slots.indexOf(run.cards.first)];
         final c = source.card(run)!;
@@ -326,11 +521,11 @@ void main() {
         }
         switch (c.kind) {
           case Encounter.weapon:
-            await drag(tester, source, Spot.weapon);
+            await drag(tester, source, Spot.bottom);
           case Encounter.monster:
             await drag(tester, Spot.weapon, source);
           case Encounter.health:
-            await drag(tester, source, Spot.health);
+            await drag(tester, source, Spot.bottom);
         }
       }
       expect(visited, hasLength(44));

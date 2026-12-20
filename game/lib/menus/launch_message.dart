@@ -69,7 +69,8 @@ class ReadingSpeedControl extends StatelessWidget {
 }
 
 class LaunchMessage extends StatefulWidget {
-  const LaunchMessage({super.key, required this.ready});
+  const LaunchMessage({super.key, required this.ready, this.onFinished});
+  final VoidCallback? onFinished;
   final Future<void> ready;
   @override
   State<LaunchMessage> createState() => _LaunchMessageState();
@@ -97,7 +98,10 @@ class _LaunchMessageState extends State<LaunchMessage>
         ]);
         if (!mounted) return;
         await fade.reverse().orCancel;
-        if (mounted) setState(() => done = true);
+        if (mounted) {
+          setState(() => done = true);
+          widget.onFinished?.call();
+        }
       } on TickerCanceled {
         return;
       }

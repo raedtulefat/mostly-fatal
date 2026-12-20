@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:mostly_fatal/settings/board_floor.dart';
 import 'package:mostly_fatal/ui/stone.dart';
 import 'package:mostly_fatal/ui/stone_slider.dart';
 
@@ -16,13 +17,15 @@ Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   Flame.device.fullScreen();
 
-  final (_, _, sliderStone) = await (
+  final (_, _, _, sliderStone) = await (
+    loadBoardFloor(),
     loadReadingSpeed(),
     stone.load(),
     loadSliderStone(),
   ).wait;
   final game = ShellGame();
   final menuReady = Completer<void>();
+  final launchComplete = Completer<void>();
 
   runApp(
     MaterialApp(
@@ -40,9 +43,14 @@ Future<void> main() async {
           fit: StackFit.expand,
           children: [
             GameWidget(game: game),
-            MenuOverlay(game: game, onReady: () => menuReady.complete()),
+            MenuOverlay(
+              game: game,
+              onReady: () => menuReady.complete(),
+              launchComplete: kIsWeb ? null : launchComplete.future,
+            ),
             if (!kIsWeb)
               LaunchMessage(
+                onFinished: () => launchComplete.complete(),
                 ready: Future.wait([game.loaded, menuReady.future])
                     .then((_) {}),
               ),

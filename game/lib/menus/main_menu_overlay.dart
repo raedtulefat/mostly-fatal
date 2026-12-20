@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'hanging_title.dart';
 import 'reception_clerk.dart';
+import 'reception_torch.dart';
 
 import 'package:mostly_fatal/ui/stone.dart';
 
@@ -76,14 +77,18 @@ class _MainMenuOverlayState extends State<MainMenuOverlay> {
               height * .54,
               height - safe.bottom - (compact ? 400 : 430),
             );
-            final artHeight = math.min(
-              math.min(height, box.maxWidth * 1.9),
-              (desk - safe.top) / .49,
-            );
-            final offset = math.min(0.0, desk - artHeight * .54);
-            // Keep the sign clear of the book and leave the arch visible.
-            final header = offset + artHeight * .257;
-            final clerk = artHeight * .225;
+            // Keep the iron bracket at x=550 inside the portrait crop.
+            // Split any spare height between the scene and six button gaps.
+            final maxArtHeight = math.max(1.0, box.maxWidth * 1.6);
+            final artHeight = math.min(maxArtHeight, (desk - safe.top) / .54);
+            final extra =
+                math.max(0.0, desk - safe.top - maxArtHeight * .54) / 2;
+            final offset = safe.top + extra * .8;
+            final insetFraction = offset / (artHeight + offset);
+            // Anchor the clerk to the pages, independently of the device
+            // aspect ratio. Leave room above the moving crown for the sign.
+            final header = offset + artHeight * .19;
+            final clerk = artHeight * ReceptionClerk.width / 941;
             return SingleChildScrollView(
               child: SizedBox(
                 height: height,
@@ -91,21 +96,30 @@ class _MainMenuOverlayState extends State<MainMenuOverlay> {
                   fit: StackFit.expand,
                   children: [
                     Positioned(
-                      top: offset,
+                      top: 0,
                       left: (box.maxWidth - artHeight * 1672 / 941) / 2,
                       width: artHeight * 1672 / 941,
-                      height: artHeight,
+                      height: artHeight + offset,
                       child: ShaderMask(
                         blendMode: BlendMode.dstIn,
-                        shaderCallback: (bounds) => const LinearGradient(
+                        shaderCallback: (bounds) => LinearGradient(
                           begin: Alignment.topCenter,
                           end: Alignment.bottomCenter,
                           colors: [
+                            if (offset > 0) ...[
+                              const Color(0x2dffffff),
+                              const Color(0x55ffffff),
+                            ],
                             Colors.white,
                             Colors.white,
                             Colors.transparent,
                           ],
-                          stops: [0, .80, 1],
+                          stops: [
+                            if (offset > 0) ...[0, insetFraction * .68],
+                            insetFraction,
+                            .80,
+                            1,
+                          ],
                         ).createShader(bounds),
                         child: ShaderMask(
                           blendMode: BlendMode.dstIn,
@@ -118,16 +132,29 @@ class _MainMenuOverlayState extends State<MainMenuOverlay> {
                             ],
                             stops: [0, .09, .91, 1],
                           ).createShader(bounds),
-                          child: Image.asset(
-                            'assets/menu/reception.png',
-                            fit: BoxFit.fitHeight,
-                            excludeFromSemantics: true,
+                          // Extend only the ceiling behind the status bar.
+                          // Keep the desk, hands and book at their original scale.
+                          child: FittedBox(
+                            fit: BoxFit.fill,
+                            child: SizedBox(
+                              width: 1672,
+                              height: 941 + offset * 941 / artHeight,
+                              child: Image.asset(
+                                'assets/menu/reception.png',
+                                frameBuilder: ReceptionTorch.overPainting,
+                                centerSlice: offset == 0
+                                    ? null
+                                    : const Rect.fromLTWH(0, 0, 1672, 164),
+                                fit: BoxFit.fill,
+                                excludeFromSemantics: true,
+                              ),
+                            ),
                           ),
                         ),
                       ),
                     ),
                     Positioned(
-                      top: offset + artHeight * .225,
+                      top: offset + artHeight * ReceptionClerk.top / 941,
                       left: (box.maxWidth - clerk) / 2,
                       width: clerk,
                       height: clerk,
@@ -138,19 +165,19 @@ class _MainMenuOverlayState extends State<MainMenuOverlay> {
                       left: safe.left,
                       right: safe.right,
                       height: header,
-                      child: HangingTitle(topInset: safe.top),
+                      child: HangingTitle(topInset: (offset + safe.top) / 2),
                     ),
                     Padding(
                       padding: safe.copyWith(bottom: 0),
                       child: Column(
                         children: [
-                          SizedBox(height: desk - safe.top),
+                          SizedBox(height: desk - safe.top - extra),
                           Padding(
                             padding: const EdgeInsets.symmetric(horizontal: 22),
                             child: ConstrainedBox(
                               constraints: const BoxConstraints(maxWidth: 520),
                               child: MenuColumn(
-                                spacing: compact ? 4 : 8,
+                                spacing: (compact ? 4 : 8) + extra / 6,
                                 children: [
                                   _button('Start New Run', () async {
                                     await widget.runWithLoading(() async {

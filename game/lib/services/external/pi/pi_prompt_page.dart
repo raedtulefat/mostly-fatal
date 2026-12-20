@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:mostly_fatal/ui/modal.dart';
 
 import 'package:mostly_fatal/menus/menu_style.dart';
 import 'package:mostly_fatal/services/external/pi/pi_bridge_client.dart';
@@ -7,6 +8,29 @@ import 'package:mostly_fatal/services/external/pi/pi_model_prefs.dart';
 import 'package:mostly_fatal/services/external/pi/pi_model_setup_page.dart';
 import 'package:mostly_fatal/services/external/pi/pi_menu_page.dart';
 import 'package:mostly_fatal/services/external/pi/pi_openai_auth_page.dart';
+
+Future<String?> _modelPicker(
+  BuildContext context,
+  String title,
+  List<String> models,
+  String? current,
+) => showGameSheet<String>(
+  context: context,
+  title: title,
+  builder: (sheet) => ListView(
+    shrinkWrap: true,
+    children: [
+      for (final model in models)
+        ListTile(
+          title: Text(model, style: modalCopy),
+          trailing: model == current
+              ? const Icon(Icons.check, color: Color(0xffffce80))
+              : null,
+          onTap: () => Navigator.pop(sheet, model),
+        ),
+    ],
+  ),
+);
 
 class PiPromptPage extends StatefulWidget {
   const PiPromptPage({super.key});
@@ -192,25 +216,11 @@ class _PiOllamaPromptPageState extends State<_PiOllamaPromptPage> {
 
     if (!mounted) return;
 
-    final selected = await showModalBottomSheet<String>(
-      context: context,
-      builder: (context) {
-        return SafeArea(
-          child: ListView(
-            children: [
-              const ListTile(
-                title: Text('Select Ollama model'),
-              ),
-              for (final m in models)
-                ListTile(
-                  title: Text(m),
-                  trailing: m == _modelId ? const Icon(Icons.check) : null,
-                  onTap: () => Navigator.of(context).pop(m),
-                ),
-            ],
-          ),
-        );
-      },
+    final selected = await _modelPicker(
+      context,
+      'Select Ollama model',
+      models,
+      _modelId,
     );
 
     if (selected == null) return;
@@ -428,23 +438,11 @@ class _PiOpenAiCodexPromptPageState extends State<_PiOpenAiCodexPromptPage> {
 
     if (!mounted) return;
 
-    final selected = await showModalBottomSheet<String>(
-      context: context,
-      builder: (context) {
-        return SafeArea(
-          child: ListView(
-            children: [
-              const ListTile(title: Text('Select OpenAI Codex model')),
-              for (final m in models)
-                ListTile(
-                  title: Text(m),
-                  trailing: m == _modelId ? const Icon(Icons.check) : null,
-                  onTap: () => Navigator.of(context).pop(m),
-                ),
-            ],
-          ),
-        );
-      },
+    final selected = await _modelPicker(
+      context,
+      'Select OpenAI Codex model',
+      models,
+      _modelId,
     );
 
     if (selected == null) return;

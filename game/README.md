@@ -20,10 +20,11 @@ For mobile, start a simulator or emulator and use `flutter run`. Run `flutter an
 
 On web, close Admin Settings by tapping the backdrop or pressing Escape. Choose **How to Play** for two practice rooms with the rulebook opening. Practice uses the live board and leaves the saved run untouched. **Start New Run** shuffles all 44 cards.
 
-- Drag a weapon onto a monster to equip and attack in two moves, or put it in the weapon slot for one. A new weapon replaces the previous one and resets the limit.
-- Drag an equipped weapon onto a weaker monster, or the monster onto the weapon. The first attack with a fresh weapon can target any monster. Drag a monster to Bare hands to take full damage and keep the weapon limit.
-- Drag a heart card to Health. The first one per room can heal. Further heart cards cost a move without restoring HP.
-- Hold over a target to check damage and cost. Drop outside a valid target to cancel. Tap a card to inspect the artwork and choose an action. Tab, Enter, Space and Escape support keyboard play.
+- Drag a room card anywhere along the bottom of the table. Equip a weapon, use a heart card or fight a monster barehanded. Even over the equipped weapon, a monster takes its full toll and leaves the weapon limit unchanged.
+- Drag a weapon from the room onto a monster to equip and attack in two moves. Drag an equipped weapon onto a monster for one move. The first fight can be against any monster. Each later opponent must be weaker than the last one the weapon defeated.
+- The first heart card per room can heal. Further heart cards cost a move without restoring HP.
+- Hold over a target to check damage and cost. Drop away from a target to cancel. Tap a card to flip it over. Swipe left, right or up to return it, or swipe down to play a room card.
+- Use Tab to focus a card and Enter or Space to flip it. Down plays a room card. With a weapon flipped, press 1 to 4 to attack the monster in that position, in reading order. Escape, left, right or up returns the card.
 - Resolve three cards. The fourth carries over. Flee only before the first move and never twice in succession. Resolve both cards in the last room.
 
 A single local checkpoint records the shuffled deck and accepted moves. Continue replays those moves through the same rules to restore an unfinished run. A completed run clears its checkpoint. If storage fails, the in-memory position stays playable and the board offers a retry.
@@ -37,6 +38,8 @@ Run `flutter test --no-pub test/dungeon` locally and add `--platform chrome` for
 Web opens Card Builder. Mobile shows the launch message at 0.35 seconds per word, then resumes the current local run or starts a new one because **Developer mode** is on. Turn it off in **Admin Settings → Debug** to start at the main menu next time. The game menu holds the Test Console and optional QA focus message so diagnostic text stays clear of the cards. QA focus starts off.
 
 Card Builder opens Health first with the Assets and Overlays menus hidden. It previews a random card from the opening gallery with all layers visible. The nine Health items run from Apple to Dragon Heart in power order. Tap the selected item again to hide its artwork while keeping its heart, power and lettering. Each saved choice overrides just that setting on later launches.
+
+**Board floor** starts on **Dungeon stone**. Choose **Admin Settings → Config → Board floor** to switch between the overhead stone paving and the **Walnut table**. The choice is saved locally and applies to runs, practice and results. Changing it leaves your cards and progress alone.
 
 ## Stone menu benchmark
 

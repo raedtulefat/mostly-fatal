@@ -1,11 +1,9 @@
-import 'dart:math' as math;
-
 import 'package:material_ui/material_ui.dart';
+import 'package:mostly_fatal/ui/menu_column.dart';
+import 'package:mostly_fatal/ui/modal.dart';
 import 'package:mostly_fatal/ui/pixel/pixel_border_button.dart';
 
-import 'board_actions.dart';
 import 'board_widgets.dart';
-import 'deck.dart';
 import 'run.dart';
 import 'session.dart';
 
@@ -31,185 +29,36 @@ Future<bool> canStartNewRun(
       'Your current run and its progress will be lost.',
     ),
   };
-  return await showDialog<bool>(
+  return await showGameModal<bool>(
         context: context,
-        builder: (context) => AlertDialog(
-          title: Text(title),
-          content: Text(warning),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(context, false),
-              child: Text(problem != null ? 'Cancel' : 'Keep current run'),
-            ),
-            FilledButton(
-              onPressed: () => Navigator.pop(context, true),
-              child: const Text('Start new run'),
-            ),
-          ],
+        title: title,
+        builder: (dialog) => SingleChildScrollView(
+          child: MenuColumn(
+            children: [
+              Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 10,
+                  vertical: 4,
+                ),
+                child: Text(
+                  warning,
+                  textAlign: TextAlign.center,
+                  style: modalCopy,
+                ),
+              ),
+              PixelBorderButton(
+                label: problem == null ? 'Keep current run' : 'Cancel',
+                onPressed: () => Navigator.pop(dialog, false),
+              ),
+              PixelBorderButton(
+                label: 'Start new run',
+                onPressed: () => Navigator.pop(dialog, true),
+              ),
+            ],
+          ),
         ),
       ) ??
       false;
-}
-
-Future<Move?> inspectCard(BuildContext context, DungeonRun run, Spot source) {
-  final card = source.card(run)!;
-  return showDialog<Move>(
-    context: context,
-    builder: (context) => Dialog(
-      insetPadding: const EdgeInsets.all(12),
-      backgroundColor: panel,
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 680, maxHeight: 700),
-        child: Padding(
-          padding: const EdgeInsets.all(14),
-          child: LayoutBuilder(
-            builder: (context, box) {
-              final horizontal =
-                  box.maxWidth > box.maxHeight * .96 && box.maxWidth >= 435;
-              final maxArt = horizontal
-                  ? box.maxHeight
-                  : math.min(box.maxHeight * .49, 350.0);
-              final art = SizedBox(
-                width: math.min(
-                  maxArt / 1.5,
-                  horizontal ? box.maxWidth * .40 : box.maxWidth,
-                ),
-                height: maxArt,
-                child: CardFace(card, large: true),
-              );
-              final actions = SingleChildScrollView(
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    Text(
-                      '${card.name} · ${card.power}',
-                      textAlign: TextAlign.center,
-                      style: const TextStyle(
-                        fontFamily: 'mostly-fatal',
-                        fontSize: 23,
-                        color: ivory,
-                      ),
-                    ),
-                    Text(
-                      card.details.flavour,
-                      textAlign: TextAlign.center,
-                      style: const TextStyle(
-                        fontFamily: 'Crimson Pro',
-                        fontSize: 17,
-                        color: secondaryInk,
-                      ),
-                    ),
-                    const SizedBox(height: 8),
-                    if (source == Spot.weapon)
-                      Text(
-                        'Equipped · ${weaponLimit(run)}',
-                        textAlign: TextAlign.center,
-                        style: const TextStyle(color: amber),
-                      ),
-                    for (final move in source.choices(run))
-                      if (!(move.kind == MoveKind.attack && run.weapon == null))
-                        _PlayChoice(move, run, source),
-                    if (source == Spot.weapon &&
-                        !run.cards.any((c) => c.kind == Encounter.monster))
-                      const Text(
-                        'There are no monsters in this room.',
-                        textAlign: TextAlign.center,
-                        style: TextStyle(color: ivory),
-                      ),
-                    TextButton(
-                      key: const ValueKey('close-inspection'),
-                      style: TextButton.styleFrom(
-                        foregroundColor: ivory,
-                        minimumSize: const Size(48, 48),
-                      ),
-                      onPressed: () => Navigator.pop(context),
-                      child: const Text('Cancel'),
-                    ),
-                  ],
-                ),
-              );
-              if (horizontal)
-                return Row(
-                  children: [
-                    art,
-                    const SizedBox(width: 18),
-                    Expanded(child: actions),
-                  ],
-                );
-              return Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  art,
-                  const SizedBox(height: 12),
-                  Flexible(child: actions),
-                ],
-              );
-            },
-          ),
-        ),
-      ),
-    ),
-  );
-}
-
-class _PlayChoice extends StatelessWidget {
-  const _PlayChoice(this.move, this.run, this.source);
-  final Move move;
-  final DungeonRun run;
-  final Spot source;
-  @override
-  Widget build(BuildContext context) {
-    final blocked = run.blocked(move);
-    final label = switch (move.kind) {
-      MoveKind.equip => 'Equip',
-      MoveKind.heal => run.healUsed ? 'Discard' : 'Use',
-      MoveKind.barehanded => 'Fight barehanded',
-      MoveKind.attack =>
-        source == Spot.weapon
-            ? 'Attack ${move.target!.name}'
-            : 'Use ${run.weapon!.name}',
-      MoveKind.equipAndAttack => 'Equip and attack ${move.target!.name}',
-      MoveKind.flee => 'Flee',
-    };
-    final fatal = blocked == null && run.hp + run.hpChange(move) <= 0;
-    return Padding(
-      padding: const EdgeInsets.only(top: 6),
-      child: OutlinedButton(
-        key: ValueKey('action-${move.kind.name}-${move.target?.name}'),
-        style: OutlinedButton.styleFrom(
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(9)),
-          minimumSize: const Size(48, 54),
-          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 7),
-          foregroundColor: fatal ? danger : amber,
-          disabledForegroundColor: secondaryInk,
-          side: BorderSide(
-            color: blocked != null
-                ? Colors.white24
-                : fatal
-                ? danger
-                : amber,
-          ),
-        ),
-        onPressed: blocked == null ? () => Navigator.pop(context, move) : null,
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Text(
-              label,
-              textAlign: TextAlign.center,
-              style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
-            ),
-            Text(
-              preview(run, move),
-              textAlign: TextAlign.center,
-              style: const TextStyle(fontSize: 13),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
 }
 
 class RunResult extends StatelessWidget {
@@ -241,107 +90,158 @@ class RunResult extends StatelessWidget {
               ? '${run.hp} HP + ${run.bonus} bonus for ${run.lastCard!.name}'
               : '${run.hp} HP remaining')
         : '${run.hp} HP − ${run.monsterPenalty} remaining monster power';
-    return ColoredBox(
-      color: const Color(0xff131417),
-      child: SafeArea(
+
+    return TableResult(
+      title: title,
+      children: [
+        Text(line, textAlign: TextAlign.center, style: modalCopy),
+        Text(
+          'Score ${run.score}',
+          textAlign: TextAlign.center,
+          style: tableTitle.copyWith(
+            fontSize: 30,
+            color: run.won ? amber : danger,
+          ),
+        ),
+        Text(calculation, textAlign: TextAlign.center, style: tableInk),
+        Text(
+          'Rooms cleared ${run.cleared}  ·  Fled ${run.flees}  ·  Cards ${run.resolved}/44',
+          textAlign: TextAlign.center,
+          style: tableInk.copyWith(color: secondaryInk),
+        ),
+        if (onRetrySave != null)
+          TextButton(
+            onPressed: onRetrySave,
+            child: Text(
+              'Couldn’t clear the old save. Tap to retry.',
+              textAlign: TextAlign.center,
+              style: tableInk.copyWith(color: danger),
+            ),
+          ),
+        PixelBorderButton(
+          key: const ValueKey('play-again'),
+          label: 'Play again',
+          onPressed: onRestart,
+        ),
+        PixelBorderButton(
+          key: const ValueKey('result-menu'),
+          label: 'Main menu',
+          onPressed: onMenu,
+        ),
+      ],
+    );
+  }
+}
+
+/// Results stay on the table and require a choice, even on a short screen.
+class TableResult extends StatelessWidget {
+  const TableResult({super.key, required this.title, required this.children});
+
+  final String title;
+  final List<Widget> children;
+
+  @override
+  Widget build(BuildContext context) => Stack(
+    fit: StackFit.expand,
+    children: [
+      const TableSurface(),
+      const ColoredBox(color: Colors.black26),
+      SafeArea(
+        minimum: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
         child: Center(
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.all(18),
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 410),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Semantics(
-                    header: true,
-                    liveRegion: true,
-                    child: Text(
-                      title,
-                      textAlign: TextAlign.center,
-                      style: TextStyle(
-                        fontFamily: 'mostly-fatal',
-                        fontSize: 36,
-                        color: run.won ? amber : danger,
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: 8),
-                  Text(
-                    line,
-                    textAlign: TextAlign.center,
-                    style: const TextStyle(fontSize: 18, color: ivory),
-                  ),
-                  const SizedBox(height: 16),
-                  Text(
-                    'Score ${run.score}',
-                    style: const TextStyle(
-                      color: ivory,
-                      fontSize: 27,
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
-                  Text(
-                    calculation,
-                    textAlign: TextAlign.center,
-                    style: const TextStyle(color: secondaryInk),
-                  ),
-                  const SizedBox(height: 12),
-                  Text(
-                    'Rooms cleared ${run.cleared}  ·  Fled ${run.flees}  ·  Cards ${run.resolved}/44',
-                    textAlign: TextAlign.center,
-                    style: const TextStyle(color: secondaryInk),
-                  ),
-                  if (onRetrySave != null)
-                    TextButton(
-                      onPressed: onRetrySave,
-                      child: const Text(
-                        'Couldn’t clear the old save. Tap to retry.',
-                        style: TextStyle(color: danger),
-                      ),
-                    ),
-                  const SizedBox(height: 24),
-                  PixelBorderButton(
-                    key: const ValueKey('play-again'),
-                    label: 'Play again',
-                    onPressed: onRestart,
-                  ),
-                  const SizedBox(height: 8),
-                  PixelBorderButton(
-                    key: const ValueKey('result-menu'),
-                    label: 'Main menu',
-                    onPressed: onMenu,
-                  ),
-                ],
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 430),
+            child: Semantics(
+              liveRegion: true,
+              child: StonePanel(
+                title: title,
+                child: SingleChildScrollView(
+                  child: MenuColumn(children: children),
+                ),
               ),
             ),
           ),
         ),
       ),
-    );
-  }
+    ],
+  );
 }
 
-Future<void> showFieldGuide(BuildContext context) => showDialog<void>(
+Future<void> showFieldGuide(BuildContext context) => showGameModal<void>(
   context: context,
-  builder: (context) => AlertDialog(
-    title: const Text('How to play'),
-    content: const SingleChildScrollView(
-      child: Text(
-        'Survive all 44 cards. Clear three cards in any order. The fourth stays for the next room. Face both cards in the last room.\n\n'
-        'Tap a card to read it and choose an action. Drag it to a lit target to play directly. Release outside a target to cancel.\n\n'
-        'Weapon · Drag to the weapon slot to equip or replace. Drag a new weapon straight to a monster to spend two moves.\n\n'
-        'Combat · Drag your equipped weapon onto a monster or the monster onto your weapon. This costs one move. Weapon power reduces damage, down to zero. Each kill with that weapon must be weaker than the previous one.\n\n'
-        'Bare hands · Drag a monster here to take its full damage and preserve your weapon.\n\n'
-        'Health · Drag a heart card to your HP. Only the first per room can heal you, up to 20 HP. A second item is discarded.\n\n'
-        'Flee · Before your first move, put all four cards under the deck. You cannot flee twice in a row or in the last room.\n\n'
-        'At 0 HP or below you lose. Subtract the power of all unfought monsters from your final HP. Survive and score your remaining HP. Finish at 20 HP with your first health item in the last room to add its power.',
+  title: 'How to play',
+  maxWidth: 540,
+  builder: (dialog) => Column(
+    mainAxisSize: MainAxisSize.min,
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      const Flexible(
+        child: SingleChildScrollView(
+          padding: EdgeInsets.symmetric(horizontal: 9),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              _Rule(
+                'The room',
+                'Survive all 44 cards. Play three in any order. The fourth stays for the next room. Play both cards in the last room.',
+              ),
+              _Rule(
+                'Reading a card',
+                'Tap a card to turn it over. Swipe left, right or up to return it. Swipe down to play a room card.',
+              ),
+              _Rule(
+                'Playing a card',
+                'Drag to the bottom of the table. A weapon equips, replacing the old one. A heart card heals. A monster deals full damage, even if you drop it on your weapon.',
+              ),
+              _Rule(
+                'Armed attacks',
+                'Drag a weapon onto a monster. This costs two moves from the room or one from your hand. The weapon blocks damage up to its power. Each monster it defeats must be weaker than its last kill.',
+              ),
+              _Rule(
+                'Checking the cost',
+                'Hold over a target to see damage or healing before you let go. Release away from a target to cancel.',
+              ),
+              _Rule(
+                'Healing',
+                'Only the first heart card each room can heal you, up to 20 HP. Using it at full health spends the heal. Each extra item costs a move without restoring HP.',
+              ),
+              _Rule(
+                'Fleeing',
+                'Before your first move, send all four cards under the deck. You cannot flee twice in a row or in the last room.',
+              ),
+              _Rule(
+                'Scoring',
+                'At 0 HP or below you lose. Subtract the power of all unfought monsters from your final HP. Survive and score your remaining HP. Finish at 20 HP with the first health item of the last room to add its power.',
+              ),
+            ],
+          ),
+        ),
       ),
-    ),
-    actions: [
-      TextButton(
-        onPressed: () => Navigator.pop(context),
-        child: const Text('Close'),
-      ),
+      const SizedBox(height: 10),
+      PixelBorderButton(label: 'Close', onPressed: () => Navigator.pop(dialog)),
     ],
   ),
 );
+
+class _Rule extends StatelessWidget {
+  const _Rule(this.heading, this.body);
+  final String heading, body;
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.only(bottom: 14),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Semantics(
+          header: true,
+          child: Text(
+            heading,
+            style: tableTitle.copyWith(color: amber, fontSize: 21),
+          ),
+        ),
+        const SizedBox(height: 4),
+        Text(body, style: modalCopy),
+      ],
+    ),
+  );
+}

@@ -5,9 +5,12 @@ import 'package:material_ui/material_ui.dart';
 import 'package:mostly_fatal/game.dart' hide GameMode;
 import 'package:mostly_fatal/game/game_mode.dart';
 import 'package:mostly_fatal/game/dungeon/board.dart';
+import 'package:mostly_fatal/game/dungeon/board_widgets.dart' show TableSurface;
 import 'package:mostly_fatal/game/dungeon/session.dart';
 import 'package:mostly_fatal/menus/menu_overlay.dart';
+import 'package:mostly_fatal/settings/board_floor.dart';
 import 'package:mostly_fatal/settings/settings_storage.dart';
+import 'package:mostly_fatal/ui/modal.dart';
 import 'package:mostly_fatal/ui/pixel/pixel_border_button.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -17,7 +20,8 @@ Finder key(String name) => find.byKey(ValueKey(name));
 
 Future<void> settle(WidgetTester tester) async {
   await tester.pump();
-  await tester.pump(const Duration(milliseconds: 400));
+  await tester.pump();
+  await tester.pump(const Duration(milliseconds: 950));
   await tester.pump();
 }
 
@@ -39,6 +43,7 @@ Future<void> drop(WidgetTester tester, String source, String target) async {
 }
 
 Future<ShellGame> boot(WidgetTester tester, DungeonSession session) async {
+  await loadTableArt(tester, session.deal ?? firstRoom, includePractice: true);
   final game = ShellGame(session: session);
   var ready = false;
   await tester.pumpWidget(
@@ -57,11 +62,140 @@ Future<ShellGame> boot(WidgetTester tester, DungeonSession session) async {
   return game;
 }
 
+void expectCarvedPanel(String title) {
+  expect(
+    find.ancestor(of: find.text(title), matching: find.byType(StonePanel)),
+    findsOneWidget,
+  );
+  expect(find.byType(AlertDialog), findsNothing);
+  expect(find.byType(SimpleDialog), findsNothing);
+}
+
 void main() {
   setUp(() async {
     SharedPreferences.setMockInitialValues({});
     await SettingsStorage().save({'developerMode': false});
+    await loadBoardFloor();
   });
+
+  test(
+    'floor choices survive reload and missing or retired choices use stone',
+    () async {
+      final prefs = await SharedPreferences.getInstance();
+      expect(boardFloor.value, BoardFloor.dungeonStone);
+      expect(prefs.containsKey('boardFloor'), isFalse);
+      await selectBoardFloor(BoardFloor.walnut);
+      expect(prefs.getString('boardFloor'), 'walnut');
+      await prefs.setString('boardFloor', 'unknown');
+      await loadBoardFloor();
+      expect(boardFloor.value, BoardFloor.dungeonStone);
+      await prefs.setString('boardFloor', 'walnut');
+      SharedPreferences.resetStatic();
+      await loadBoardFloor();
+      expect(boardFloor.value, BoardFloor.walnut);
+      await selectBoardFloor(BoardFloor.dungeonStone);
+      expect(
+        (await SharedPreferences.getInstance()).getString('boardFloor'),
+        'dungeonStone',
+      );
+      expect(await SettingsStorage().load(), {'developerMode': false});
+    },
+  );
+
+  testWidgets(
+    'admin can change the floor mid-run without moving or replaying cards',
+    (tester) async {
+      tester.view.devicePixelRatio = 1;
+      tester.view.physicalSize = const Size(390, 844);
+      addTearDown(tester.view.reset);
+      final session = DungeonSession(deal: firstRoom);
+      await boot(tester, session);
+      Future<void> openAdmin() async {
+        await press(tester, key('game-menu'));
+        await press(tester, find.text('Admin Settings'));
+        if (kIsWeb) await press(tester, find.text('Config'));
+        expect(find.text('Board floor'), findsOneWidget);
+        expect(find.text('Dungeon stone'), findsOneWidget);
+        expect(find.text('Walnut table'), findsOneWidget);
+      }
+
+      Future<void> returnToPlay() async {
+        await tester.tapAt(const Offset(4, 120));
+        await settle(tester);
+      }
+
+      void verifySurface(BoardFloor floor) {
+        final boxes = tester.widgetList<DecoratedBox>(
+          find.descendant(
+            of: find.byType(TableSurface),
+            matching: find.byType(DecoratedBox),
+          ),
+        );
+        expect(
+          boxes.map((box) => (box.decoration as BoxDecoration).image?.image),
+          contains(AssetImage(floor.asset)),
+        );
+      }
+
+      await press(tester, find.text('Start New Run'));
+      verifySurface(BoardFloor.dungeonStone);
+      await drop(tester, 'second', 'first');
+      final position = session.run;
+      final weapon = tester.getCenter(key('spot-weapon'));
+      final monster = tester.getCenter(key('spot-third'));
+      await session.saved;
+      final prefs = await SharedPreferences.getInstance();
+      final save = prefs.getString(DungeonSession.storageKey);
+      await openAdmin();
+      await press(tester, find.text('Walnut table'));
+      await returnToPlay();
+      verifySurface(BoardFloor.walnut);
+      expect(session.run, same(position));
+      expect(session.run!.hp, 18);
+      expect(session.run!.played, 2);
+      expect(prefs.getString(DungeonSession.storageKey), save);
+      expect(tester.getCenter(key('spot-weapon')), weapon);
+      expect(tester.getCenter(key('spot-third')), monster);
+      await openAdmin();
+      await press(tester, find.text('Dungeon stone'));
+      await returnToPlay();
+      verifySurface(BoardFloor.dungeonStone);
+      expect(prefs.getString(DungeonSession.storageKey), save);
+      await drop(tester, 'weapon', 'third');
+      expect(session.run!.number, 2);
+      expect(session.run!.lastKill, card('Skeleton'));
+    },
+  );
+
+  testWidgets(
+    'practice and guide scroll on a short phone and Escape resumes safely',
+    (tester) async {
+      tester.view.devicePixelRatio = 1;
+      tester.view.physicalSize = const Size(568, 280);
+      addTearDown(tester.view.reset);
+      final game = await boot(tester, DungeonSession(deal: firstRoom));
+      await press(tester, find.text('How to Play'));
+      await press(tester, key('game-menu'));
+      expectCarvedPanel('Practice');
+      await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+      await settle(tester);
+      expect(find.byType(StonePanel), findsNothing);
+      await press(tester, key('game-menu'));
+      await press(tester, find.text('How to play'));
+      expectCarvedPanel('How to play');
+      await tester.ensureVisible(find.text('Scoring'));
+      await tester.pump();
+      expect(find.text('Scoring').hitTestable(), findsOneWidget);
+      await press(tester, find.text('Close'));
+      await press(tester, key('game-menu'));
+      await press(tester, find.text('Start again'));
+      expect(find.text('0/3 played'), findsOneWidget);
+      await press(tester, key('game-menu'));
+      await press(tester, find.text('Main menu'));
+      expect(game.gameMode, GameMode.mainMenu);
+      expect(game.session.run, isNull);
+    },
+  );
 
   testWidgets('start, play, quit, cold resume, keep or replace a live run', (
     tester,
@@ -80,10 +214,16 @@ void main() {
     await press(tester, key('game-menu'));
     expect(find.text('Game Menu'), findsOneWidget);
     await press(tester, find.text('How to Play'));
-    expect(find.text('How to play'), findsOneWidget);
+    expectCarvedPanel('How to play');
     await press(tester, find.text('Close'));
     await press(tester, find.text('Quit to Menu'));
     expect(find.text('Room 1 · 18 HP'), findsOneWidget);
+    await press(tester, find.text('Start New Run'));
+    expectCarvedPanel('Start a new run?');
+    await tester.tapAt(const Offset(4, 12));
+    await settle(tester);
+    expect(session.run!.played, 2);
+    expect(find.text('Start a new run?'), findsNothing);
     await press(tester, find.text('Start New Run'));
     await press(tester, find.text('Keep current run'));
     expect(session.run!.played, 2);
@@ -131,14 +271,14 @@ void main() {
       expect(find.textContaining('Drag the Longsword'), findsOneWidget);
       await drop(tester, 'second', 'first');
       expect(find.text('18/20 HP'), findsOneWidget);
-      await drop(tester, 'fourth', 'health');
+      await drop(tester, 'fourth', 'bottom');
       expect(find.text('20/20 HP'), findsOneWidget);
       expect(find.bySemanticsLabel('Bread, health, power 4'), findsOneWidget);
       await drop(tester, 'weapon', 'second');
       expect(find.text('19/20 HP'), findsOneWidget);
-      await drop(tester, 'third', 'health');
+      await drop(tester, 'third', 'bottom');
       await drop(tester, 'weapon', 'first');
-      expect(find.text('Practice complete'), findsOneWidget);
+      expectCarvedPanel('Practice complete');
       await press(tester, find.text('Try again'));
       await press(tester, key('game-menu'));
       await press(tester, find.text('Main menu'));
@@ -160,9 +300,9 @@ void main() {
       await boot(tester, session);
       await press(tester, find.text('Start New Run'));
       for (final action in ['play-again', 'result-menu']) {
-        await drop(tester, 'first', 'hands');
-        await drop(tester, 'second', 'hands');
-        expect(find.text('Defeat'), findsOneWidget);
+        await drop(tester, 'first', 'bottom');
+        await drop(tester, 'second', 'bottom');
+        expectCarvedPanel('Defeat');
         expect(find.text('Score -188'), findsOneWidget);
         await session.saved;
         expect(
@@ -195,6 +335,7 @@ void main() {
       expect(game.gameMode, GameMode.mainMenu);
       expect(find.text('Save unreadable'), findsOneWidget);
       await press(tester, find.text('Start New Run'));
+      expectCarvedPanel('Replace unreadable save?');
       await press(tester, find.text('Cancel'));
       expect(prefs.getString(DungeonSession.storageKey), 'damaged');
       await press(tester, find.text('Start New Run'));
@@ -232,9 +373,10 @@ void main() {
     await keyPress(LogicalKeyboardKey.tab);
     await keyPress(LogicalKeyboardKey.tab);
     await keyPress(LogicalKeyboardKey.enter);
-    expect(find.byType(Dialog), findsOneWidget);
-    await keyPress(LogicalKeyboardKey.escape);
     expect(find.byType(Dialog), findsNothing);
+    expect(key('inspected-card'), findsOneWidget);
+    await keyPress(LogicalKeyboardKey.escape);
+    expect(key('inspected-card'), findsNothing);
     expect(game.session.moves, isEmpty);
   });
   testWidgets('a failed write leaves the game playable and can be retried', (
@@ -249,7 +391,7 @@ void main() {
     await press(tester, find.text('Start New Run'));
     expect(session.saveFailed, isTrue);
     expect(find.textContaining('Couldn’t save'), findsOneWidget);
-    await drop(tester, 'first', 'hands');
+    await drop(tester, 'first', 'bottom');
     expect(session.run!.hp, 6);
     store.available = true;
     await press(tester, find.textContaining('Tap to retry'));
@@ -257,7 +399,7 @@ void main() {
     expect(saved!.position.hp, 6);
     expect(session.saveFailed, isFalse);
     store.available = false;
-    await drop(tester, 'second', 'hands');
+    await drop(tester, 'second', 'bottom');
     expect(find.text('Defeat'), findsOneWidget);
     expect(find.textContaining('Couldn’t clear'), findsOneWidget);
     store.available = true;
@@ -273,7 +415,7 @@ void main() {
     await boot(tester, session);
     expect(find.text('Storage unavailable'), findsOneWidget);
     await press(tester, find.text('Start New Run'));
-    expect(find.text('Local storage unavailable'), findsOneWidget);
+    expectCarvedPanel('Local storage unavailable');
     await press(tester, find.text('Start new run'));
     await drop(tester, 'second', 'first');
     await press(tester, key('game-menu'));

@@ -9,6 +9,10 @@ import 'clerk_gaze.dart';
 class ReceptionClerk extends StatefulWidget {
   const ReceptionClerk({super.key});
 
+  // Position in the original 1672 by 941 reception painting.
+  static const width = 300.0;
+  static const top = 137.0;
+
   @override
   State<ReceptionClerk> createState() => _ReceptionClerkState();
 }
@@ -117,13 +121,86 @@ class _ClerkPainter extends CustomPainter {
   final _glow = _fade(const Color(0xbaff6500))
     ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 9);
 
+  // The ledger is part of the background painting. Cut the lower chest
+  // along the ridgeline of the two pages in that painting's coordinates.
+  static final Path _behindLedger =
+      (Path()
+            ..moveTo(686, 137)
+            ..lineTo(986, 137)
+            ..lineTo(986, 417)
+            ..lineTo(946, 417)
+            ..lineTo(923, 383)
+            ..lineTo(904, 383)
+            ..cubicTo(882, 381, 864, 374, 850, 379)
+            ..lineTo(844, 381)
+            ..lineTo(836, 388)
+            ..quadraticBezierTo(820, 373, 797, 378)
+            ..lineTo(768, 383)
+            ..lineTo(748, 383)
+            ..lineTo(722, 416)
+            ..lineTo(686, 416)
+            ..close())
+          .transform(
+            (Matrix4.identity()
+                  ..scaleByDouble(
+                    1254 / ReceptionClerk.width,
+                    1254 / ReceptionClerk.width,
+                    1,
+                    1,
+                  )
+                  ..translateByDouble(
+                    ReceptionClerk.width / 2 - 836,
+                    -ReceptionClerk.top,
+                    0,
+                    1,
+                  ))
+                .storage,
+          );
+
+  // The forearms and chest share one atlas layer. Trace just the foreground
+  // bones so the dark gaps around his fingers show the pages underneath.
+  static final Path _arms = Path()
+    ..moveTo(104, 994)
+    ..lineTo(332, 994)
+    ..lineTo(316, 1036)
+    ..lineTo(285, 1094)
+    ..lineTo(291, 1189)
+    ..lineTo(104, 1198)
+    ..close()
+    ..moveTo(496, 1206)
+    ..lineTo(531, 1138)
+    ..lineTo(550, 1125)
+    ..lineTo(578, 1085)
+    ..lineTo(609, 1071)
+    ..lineTo(640, 1052)
+    ..lineTo(678, 1056)
+    ..lineTo(725, 1058)
+    ..lineTo(765, 1062)
+    ..lineTo(795, 1057)
+    ..lineTo(817, 1061)
+    ..lineTo(844, 1070)
+    ..lineTo(924, 1074)
+    ..lineTo(1009, 1069)
+    ..lineTo(975, 977)
+    ..lineTo(1136, 977)
+    ..lineTo(1158, 1208)
+    ..close();
+
   @override
   void paint(Canvas canvas, Size size) {
     canvas.save();
     canvas.scale(size.width / 1254);
-    canvas.drawOval(const Rect.fromLTRB(110, 1150, 1150, 1210), _shadow);
     const torso = Rect.fromLTRB(0, 530, 1254, 1254);
+    canvas.save();
+    canvas.clipPath(_behindLedger);
     canvas.drawImageRect(atlas, torso, torso, _paint);
+    canvas.restore();
+    canvas.drawOval(const Rect.fromLTRB(141, 1130, 270, 1189), _shadow);
+    canvas.drawOval(const Rect.fromLTRB(549, 1117, 1142, 1183), _shadow);
+    canvas.save();
+    canvas.clipPath(_arms);
+    canvas.drawImageRect(atlas, torso, torso, _paint);
+    canvas.restore();
     // Pivot at the cheek resting on the raised fingers.
     canvas.translate(376, 623);
     canvas.rotate(pose.tilt);
