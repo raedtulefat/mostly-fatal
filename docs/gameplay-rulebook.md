@@ -46,7 +46,7 @@ After your third move, leave the fourth card face up. Draw three more to form th
 
 **Tap a card** to turn it over and read its effects. Swipe left, right or up to put it back without spending a move. Swipe down on a room card to play it just as if you had dragged it to the bottom. Swiping down on your equipped weapon simply puts it back.
 
-**Flee** returns the whole room to the bottom of the deck when [allowed](#fleeing). A rejected move spends nothing. You can still deliberately take a fatal hit.
+Tap the upward boot prints or the **Flee** label below HP to return the whole room to the bottom of the deck when [allowed](#fleeing). A rejected move spends nothing. You can still deliberately take a fatal hit.
 
 The game saves your position locally after each accepted action. **Quit to Menu** keeps an unfinished run. **Continue** restores the same cards, empty spaces, HP, weapon, last kill and room allowances. Starting over asks before replacing it. Finishing a run clears it. **How to Play** on the main menu deals two practice rooms separately from your save.
 

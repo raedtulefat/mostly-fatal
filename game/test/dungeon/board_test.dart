@@ -447,6 +447,75 @@ void main() {
     expect(session.moves, hasLength(3));
   });
 
+  testWidgets('the white menu and trail boots have separate tap targets', (
+    tester,
+  ) async {
+    final session = await mount(tester, const Size(764, 934));
+    final header = find.byType(BoardHeader);
+    final menu = keyed('game-menu');
+    final icon = tester.widget<Icon>(
+      find.descendant(of: menu, matching: find.byIcon(Icons.menu)),
+    );
+    expect(icon.color, Colors.white);
+    expect(tester.getRect(menu).shortestSide, greaterThanOrEqualTo(48));
+    expect(tester.getRect(menu).right, tester.getRect(header).right);
+    expect(tester.getCenter(find.text('Room 1')).dx, closeTo(382, .01));
+    final heart = tester.widget<Image>(
+      find.descendant(of: header, matching: find.byType(Image)),
+    );
+    expect((heart.image as AssetImage).assetName, heartFlagAsset);
+    final prints = keyed('flee-prints');
+    final flee = keyed('flee');
+    expect(tester.getSize(flee), const Size(76, 68));
+    expect(tester.getSize(prints), const Size(68, 39));
+    expect(tester.getCenter(prints).dx, tester.getCenter(find.text('Flee')).dx);
+    expect(tester.widget<Text>(find.text('Flee')).style!.fontSize, 22);
+    final style = tester.widget<TextButton>(flee).style!;
+    for (final states in [
+      <WidgetState>{},
+      {WidgetState.disabled},
+    ]) {
+      expect(style.backgroundColor!.resolve(states), Colors.transparent);
+      expect(style.side?.resolve(states), isNull);
+    }
+    expect(
+      tester.getRect(prints).top,
+      greaterThan(tester.getRect(header).bottom),
+    );
+    expect(
+      tester.getRect(prints).bottom,
+      lessThan(tester.getRect(find.text('Flee')).top),
+    );
+    await tester.tap(prints);
+    await tester.pumpAndSettle();
+    expect(session.run!.flees, 1);
+    await tester.tap(find.text('Flee'), warnIfMissed: false);
+    await tester.pump();
+    expect(find.textContaining('You fled the last room.'), findsOneWidget);
+    expect(session.run!.flees, 1);
+  });
+
+  testWidgets('the gap between the boots and Flee works on a short board', (
+    tester,
+  ) async {
+    final session = await mount(tester, const Size(844, 390), reduced: true);
+    final target = tester.getRect(keyed('flee'));
+    expect(target.size, const Size(64, 56));
+    final boots = tester.getRect(keyed('flee-prints'));
+    final label = tester.getRect(find.text('Flee'));
+    expect(boots.bottom, lessThan(label.top));
+    await tester.tapAt(
+      Offset(target.center.dx, (boots.bottom + label.top) / 2),
+    );
+    await tester.pumpAndSettle();
+    expect(session.run!.flees, 1);
+    expect(tester.getRect(keyed('flee')), target);
+    await tester.tapAt(label.center);
+    await tester.pump();
+    expect(find.textContaining('You fled the last room.'), findsOneWidget);
+    expect(session.run!.flees, 1);
+  });
+
   testWidgets('flee moves all cards, disabled twice in a row and mid-room', (
     tester,
   ) async {

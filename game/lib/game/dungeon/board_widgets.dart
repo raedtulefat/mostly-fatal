@@ -3,7 +3,6 @@ import 'dart:math' as math;
 import 'package:material_ui/material_ui.dart';
 import 'package:mostly_fatal/menus/card_layers.dart';
 import 'package:mostly_fatal/settings/board_floor.dart';
-import 'package:mostly_fatal/ui/pixel/pixel_border_button.dart';
 
 import 'board_actions.dart';
 import 'board_layout.dart';
@@ -32,6 +31,7 @@ class CardFace extends StatelessWidget {
     child: ExcludeSemantics(
       child: LayeredCard(
         background: card.background,
+        frame: card.frame,
         entity: card.asset,
         details: card.details,
         overlays: overlays,
@@ -55,7 +55,7 @@ Future<void> warmRoom(BuildContext context, DungeonRun run) async {
     })
       precacheImage(AssetImage(path), context),
     for (final path in {
-      for (final c in visible) ...[c.asset, c.background],
+      for (final c in visible) ...[c.asset, c.background, c.frame],
     })
       precacheImage(
         ResizeImage.resizeIfNeeded(CardFace.width, null, AssetImage(path)),
@@ -64,7 +64,7 @@ Future<void> warmRoom(BuildContext context, DungeonRun run) async {
   ];
   for (final c in run.draw.take(4)) {
     precacheImage(AssetImage(c.details.icon), context);
-    for (final path in [c.asset, c.background]) {
+    for (final path in [c.asset, c.background, c.frame]) {
       precacheImage(
         ResizeImage.resizeIfNeeded(CardFace.width, null, AssetImage(path)),
         context,
@@ -143,194 +143,354 @@ class BoardHeader extends StatelessWidget {
   const BoardHeader({
     super.key,
     required this.run,
-    required this.onFlee,
+    required this.healthWidth,
     required this.onMenu,
-    required this.onBlocked,
     required this.practice,
   });
   final DungeonRun run;
-  final VoidCallback onFlee;
+  final double healthWidth;
   final VoidCallback onMenu;
-  final ValueChanged<String> onBlocked;
   final bool practice;
 
   @override
   Widget build(BuildContext context) {
-    final blocked = run.blocked(const Move.flee());
     final label = run.isFinalRoom ? 'Last room' : 'Room ${run.number}';
-    final flee = PixelBorderButton(
-      key: const ValueKey('flee'),
-      label: 'Flee',
-      padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 6),
-      onPressed: blocked == null ? onFlee : null,
-    );
-    return LayoutBuilder(
-      builder: (context, box) => Row(
-        children: [
-          SizedBox(
-            // Balance the two controls on the right on wide tables. On a
-            // narrow phone, share the remaining width with the room count.
-            width: math.min(122.0, (box.maxWidth - 134) * .52),
-            child: FittedBox(
-              fit: BoxFit.scaleDown,
-              alignment: Alignment.centerLeft,
-              child: Semantics(
-                label:
-                    '${run.hp} of 20 health. ${run.healUsed ? "Healing used" : "Healing ready"}.',
-                excludeSemantics: true,
-                child: Column(
-                  children: [
-                    Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Image.asset(
-                          heartFlagAsset,
-                          width: 27,
-                          height: 27,
-                          color: const Color(0xffff5346),
-                          filterQuality: FilterQuality.medium,
-                        ),
-                        const SizedBox(width: 6),
-                        Text(
-                          '${run.hp}/20 HP',
-                          key: const ValueKey('hp'),
-                          style: tableTitle.copyWith(fontSize: 22),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 4),
-                    SizedBox(
-                      width: 118,
-                      height: 9,
-                      child: DecoratedBox(
-                        decoration: BoxDecoration(
-                          border: Border.all(color: const Color(0xff946337)),
-                          color: const Color(0xff26130e),
-                          borderRadius: BorderRadius.circular(6),
-                          boxShadow: const [
-                            BoxShadow(
-                              color: Colors.black54,
-                              blurRadius: 3,
-                              offset: Offset(0, 2),
-                            ),
-                          ],
-                        ),
-                        child: FractionallySizedBox(
-                          widthFactor: run.hp / DungeonRun.maxHp,
-                          alignment: Alignment.centerLeft,
-                          child: DecoratedBox(
-                            decoration: BoxDecoration(
-                              borderRadius: BorderRadius.circular(6),
-                              gradient: const LinearGradient(
-                                begin: Alignment.topCenter,
-                                end: Alignment.bottomCenter,
-                                colors: [
-                                  Color(0xffffa965),
-                                  Color(0xffec3f2c),
-                                  Color(0xff971727),
-                                ],
-                              ),
-                            ),
-                          ),
-                        ),
-                      ),
-                    ),
-                    if (run.healUsed)
-                      Text(
-                        'Heal used',
-                        style: tableInk.copyWith(fontSize: 14, color: amber),
-                      ),
-                  ],
-                ),
-              ),
-            ),
-          ),
-          const SizedBox(width: 6),
-          Expanded(
-            child: FittedBox(
-              fit: BoxFit.scaleDown,
+    return Row(
+      children: [
+        SizedBox(
+          width: healthWidth,
+          child: FittedBox(
+            fit: BoxFit.scaleDown,
+            alignment: Alignment.center,
+            child: Semantics(
+              label:
+                  '${run.hp} of 20 health. ${run.healUsed ? "Healing used" : "Healing ready"}.',
+              excludeSemantics: true,
               child: Column(
                 children: [
-                  if (practice)
-                    Text(
-                      'Practice',
-                      style: tableInk.copyWith(color: amber, fontSize: 14),
-                    ),
-                  Text(label, style: tableTitle),
-                  const SizedBox(height: 3),
                   Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      for (var i = 0; i < run.limit; i++)
-                        Padding(
-                          padding: const EdgeInsets.only(right: 5),
-                          child: Transform.rotate(
-                            angle: math.pi / 4,
-                            child: Container(
-                              width: 7,
-                              height: 7,
-                              decoration: BoxDecoration(
-                                border: Border.all(
-                                  color: const Color(0xffc28d4c),
-                                ),
-                                color: i < run.played
-                                    ? amber
-                                    : const Color(0xff2b160c),
-                              ),
-                            ),
-                          ),
-                        ),
-                      const SizedBox(width: 3),
+                      Image.asset(
+                        heartFlagAsset,
+                        width: 27,
+                        height: 27,
+                        color: const Color(0xffff5346),
+                        filterQuality: FilterQuality.medium,
+                      ),
+                      const SizedBox(width: 6),
                       Text(
-                        '${run.played}/${run.limit} played',
-                        style: tableInk.copyWith(
-                          fontSize: 15,
-                          color: const Color(0xffefd1a2),
-                        ),
+                        '${run.hp}/20 HP',
+                        key: const ValueKey('hp'),
+                        style: tableTitle.copyWith(fontSize: 22),
                       ),
                     ],
                   ),
+                  const SizedBox(height: 4),
+                  SizedBox(
+                    width: 118,
+                    height: 9,
+                    child: DecoratedBox(
+                      decoration: BoxDecoration(
+                        border: Border.all(color: const Color(0xff946337)),
+                        color: const Color(0xff26130e),
+                        borderRadius: BorderRadius.circular(6),
+                        boxShadow: const [
+                          BoxShadow(
+                            color: Colors.black54,
+                            blurRadius: 3,
+                            offset: Offset(0, 2),
+                          ),
+                        ],
+                      ),
+                      child: FractionallySizedBox(
+                        widthFactor: run.hp / DungeonRun.maxHp,
+                        alignment: Alignment.centerLeft,
+                        child: DecoratedBox(
+                          decoration: BoxDecoration(
+                            borderRadius: BorderRadius.circular(6),
+                            gradient: const LinearGradient(
+                              begin: Alignment.topCenter,
+                              end: Alignment.bottomCenter,
+                              colors: [
+                                Color(0xffffa965),
+                                Color(0xffec3f2c),
+                                Color(0xff971727),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                  if (run.healUsed)
+                    Text(
+                      'Heal used',
+                      style: tableInk.copyWith(fontSize: 14, color: amber),
+                    ),
                 ],
               ),
             ),
           ),
-          const SizedBox(width: 8),
-          SizedBox(
-            width: 67,
-            child: blocked == null
-                ? flee
-                : Semantics(
-                    button: true,
-                    enabled: false,
-                    label: 'Flee',
-                    hint: reason(blocked, run),
-                    excludeSemantics: true,
-                    child: Tooltip(
-                      message: reason(blocked, run),
-                      child: GestureDetector(
-                        behavior: HitTestBehavior.opaque,
-                        onTap: () => onBlocked(reason(blocked, run)),
-                        child: AbsorbPointer(child: flee),
+        ),
+        const SizedBox(width: 6),
+        Expanded(
+          child: FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Column(
+              children: [
+                if (practice)
+                  Text(
+                    'Practice',
+                    style: tableInk.copyWith(color: amber, fontSize: 14),
+                  ),
+                Text(label, style: tableTitle),
+                const SizedBox(height: 3),
+                Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    for (var i = 0; i < run.limit; i++)
+                      Padding(
+                        padding: const EdgeInsets.only(right: 5),
+                        child: Transform.rotate(
+                          angle: math.pi / 4,
+                          child: Container(
+                            width: 7,
+                            height: 7,
+                            decoration: BoxDecoration(
+                              border: Border.all(
+                                color: const Color(0xffc28d4c),
+                              ),
+                              color: i < run.played
+                                  ? amber
+                                  : const Color(0xff2b160c),
+                            ),
+                          ),
+                        ),
+                      ),
+                    const SizedBox(width: 3),
+                    Text(
+                      '${run.played}/${run.limit} played',
+                      style: tableInk.copyWith(
+                        fontSize: 15,
+                        color: const Color(0xffefd1a2),
                       ),
                     ),
-                  ),
+                  ],
+                ),
+              ],
+            ),
           ),
-          const SizedBox(width: 5),
-          Tooltip(
-            message: 'Show menu',
-            excludeFromSemantics: true,
-            child: PixelBorderButton(
-              key: const ValueKey('game-menu'),
-              label: 'Show menu',
-              icon: Icons.menu,
-              padding: const EdgeInsets.all(14),
-              onPressed: onMenu,
+        ),
+        const SizedBox(width: 6),
+        // Balance the HP column so the room is centred over the cards.
+        SizedBox(
+          width: healthWidth,
+          child: Align(
+            alignment: Alignment.centerRight,
+            child: Material(
+              type: MaterialType.transparency,
+              child: IconButton(
+                key: const ValueKey('game-menu'),
+                tooltip: 'Show menu',
+                onPressed: onMenu,
+                icon: const Icon(Icons.menu, color: Colors.white, size: 32),
+              ),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class FleeButton extends StatelessWidget {
+  const FleeButton({
+    super.key,
+    required this.run,
+    required this.onFlee,
+    required this.onBlocked,
+  });
+  final DungeonRun run;
+  final VoidCallback onFlee;
+  final ValueChanged<String> onBlocked;
+
+  @override
+  Widget build(BuildContext context) {
+    final blocked = run.blocked(const Move.flee());
+    final button = TextButton(
+      key: const ValueKey('flee'),
+      onPressed: blocked == null ? onFlee : null,
+      style: const ButtonStyle(
+        foregroundColor: WidgetStateProperty.fromMap({
+          WidgetState.disabled: Color(0xffaaa08f),
+          WidgetState.pressed: amber,
+          WidgetState.focused: amber,
+          WidgetState.hovered: Colors.white,
+          WidgetState.any: ivory,
+        }),
+        backgroundColor: WidgetStatePropertyAll(Colors.transparent),
+        overlayColor: WidgetStatePropertyAll(Colors.transparent),
+        padding: WidgetStatePropertyAll(EdgeInsets.zero),
+        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+        minimumSize: WidgetStatePropertyAll(Size.zero),
+      ),
+      child: const _TrailBoots(),
+    );
+    if (blocked == null) return button;
+    final hint = reason(blocked, run);
+    return Semantics(
+      button: true,
+      enabled: false,
+      label: _fleeLabel,
+      hint: hint,
+      excludeSemantics: true,
+      child: Tooltip(
+        message: hint,
+        child: GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onTap: () => onBlocked(hint),
+          child: AbsorbPointer(child: button),
+        ),
+      ),
+    );
+  }
+}
+
+const _fleeRim = Color(0xff1b0e06);
+const _fleeLabel = 'Flee';
+const _fleeType = TextStyle(
+  fontFamily: 'mostly-fatal',
+  fontSize: 22,
+  height: 1.04,
+  letterSpacing: .15,
+);
+
+class _TrailBoots extends StatelessWidget {
+  const _TrailBoots();
+
+  @override
+  Widget build(BuildContext context) {
+    final ink = DefaultTextStyle.of(context).style.color ?? ivory;
+    return FittedBox(
+      fit: BoxFit.scaleDown,
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          CustomPaint(
+            key: const ValueKey('flee-prints'),
+            size: const Size(68, 39),
+            painter: _BootPrints(ink),
+          ),
+          const SizedBox(height: 1.8),
+          const RepaintBoundary(
+            child: CustomPaint(
+              painter: _FleeWordOutline(),
+              child: Text(_fleeLabel, style: _fleeType),
             ),
           ),
         ],
       ),
     );
   }
+}
+
+// Stroke the entire word behind the live label so adjacent letters share
+// one contour and assistive technology reads a single button.
+class _FleeWordOutline extends CustomPainter {
+  const _FleeWordOutline();
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final stroke = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeJoin = StrokeJoin.round
+      ..strokeWidth = 4.6
+      ..color = _fleeRim;
+    final rim = TextPainter(
+      text: TextSpan(
+        text: _fleeLabel,
+        style: _fleeType.copyWith(foreground: stroke),
+      ),
+      textDirection: TextDirection.ltr,
+    )..layout();
+    canvas.save();
+    canvas.scale(size.width / rim.width, size.height / rim.height);
+    rim.paint(canvas, const Offset(0, 1));
+    rim.paint(canvas, Offset.zero);
+    canvas.restore();
+    rim.dispose();
+  }
+
+  @override
+  bool shouldRepaint(_FleeWordOutline oldDelegate) => false;
+}
+
+class _BootPrints extends CustomPainter {
+  const _BootPrints(this.color);
+  final Color color;
+
+  // The heel break and tread nick sit inside a single unbroken sole.
+  static final _sole = Path()
+    ..moveTo(-6.8, 4)
+    ..lineTo(-4.2, 1)
+    ..lineTo(-.4, 0)
+    ..lineTo(4.3, .9)
+    ..lineTo(6.3, 4.3)
+    ..lineTo(6.1, 10.8)
+    ..lineTo(3.4, 16.4)
+    ..lineTo(3.7, 19.4)
+    ..lineTo(4.8, 21.6)
+    ..lineTo(4, 25)
+    ..lineTo(1.6, 26.7)
+    ..lineTo(-3, 26)
+    ..lineTo(-5.2, 23.6)
+    ..lineTo(-5.3, 18.5)
+    ..lineTo(-6.5, 13.6)
+    ..close();
+  static final _lowerEdge = _sole.shift(const Offset(0, .95));
+  static final _heel = Path()
+    ..moveTo(-6.2, 16.3)
+    ..lineTo(4.8, 17.8)
+    ..lineTo(4.7, 20.1)
+    ..lineTo(-6.4, 18.7)
+    ..close();
+  static final _nick = Path()
+    ..moveTo(-7, 7.6)
+    ..lineTo(-3.1, 9.5)
+    ..lineTo(-7, 10.2)
+    ..close();
+  static final _outline = Paint()
+    ..style = PaintingStyle.stroke
+    ..strokeWidth = 4.2
+    ..strokeJoin = StrokeJoin.round
+    ..color = _fleeRim;
+  static final _dark = Paint()..color = _fleeRim;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final face = Paint()..color = color;
+    void step(double x, double y, double angle, {bool mirror = false}) {
+      canvas.save();
+      canvas.translate(x, y);
+      canvas.rotate(angle);
+      if (mirror) canvas.scale(-1, 1);
+      canvas.translate(0, -13);
+      canvas.drawPath(_lowerEdge, _outline);
+      canvas.drawPath(_sole, _outline);
+      canvas.drawPath(_sole, face);
+      canvas.clipPath(_sole);
+      canvas.drawPath(_heel, _dark);
+      canvas.drawPath(_nick, _dark);
+      canvas.restore();
+    }
+
+    step(23.9, 16, -.14);
+    step(44, 22.8, .12, mirror: true);
+  }
+
+  @override
+  bool shouldRepaint(_BootPrints oldDelegate) => oldDelegate.color != color;
 }
 
 class DrawPile extends StatelessWidget {

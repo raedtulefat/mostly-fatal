@@ -6,7 +6,7 @@
 
 On 19 December 2026 Raed approved the [simplified Apple](#apple--study-11) and requested the same treatment across the set. The other eight items each used that transparent Apple as their sole style reference. All nine are in **Card Builder → Card gallery → Health** and **Assets → Health**. The gallery opens on a random item when Health is the saved choice.
 
-<img src="references/nine-health-cards.png" width="888" alt="Nine cards on Silver Ash, in order from Apple at power 2 to Dragon Heart at power 10.">
+<img src="references/nine-health-cards.png" width="888" alt="Nine cards in the shared dungeon, in order from Apple at power 2 to Dragon Heart at power 10.">
 
 The [assembled cards](references/nine-health-cards.png) use the same Flutter layers as the game. Each item and its contact shadow now appear at **60% of their [original size](references/nine-health-cards-v1.png)** in the preview, gallery and Assets. The frame, flags and lettering keep their original size.
 
@@ -94,7 +94,7 @@ One isolated fruit alone in a 1024 × 1536 portrait transparent RGBA PNG. Preser
 
 <img src="references/health-apple-card-v1.png" width="340" alt="A red apple on grey paving under white light. The chipped ivory heart and power 2 sit on crimson flags above the open chest.">
 
-The [Flutter preview](references/health-apple-card-v1.png) uses the full canvas in the standard 1024 × 1110 item area on [Silver Ash](../cards/backgrounds/health-default.png). The shadow clears the bronze rim. Break the [approved caption](../docs/dungeon-card-game.md#health) after “away.” so each sentence gets its own line.
+The [Flutter preview](references/health-apple-card-v1.png) uses the full canvas in the standard 1024 × 1110 item area on [Silver Ash](references/health-silver-v7c.png). The shadow clears the bronze rim. Break the [approved caption](../docs/dungeon-card-game.md#health) after “away.” so each sentence gets its own line.
 
 <details>
 <summary>Apple · original generation prompt</summary>
@@ -107,9 +107,49 @@ Output one true RGBA PNG portrait 1024 by 1536 (2:3), with clear transparent air
 
 </details>
 
+## Chiselled heart
+
+The [approved heart](../cards/overlays/heart.png) is about 28% shorter than the [taller draft](references/health-heart-v3.png). Its straight left edge is about 61% longer. The left crown stays a little higher and a single nick interrupts the right edge. The same silhouette appears in ivory on all [nine crimson flags](references/nine-health-cards.png), in red beside HP and in gold in the Health gallery header.
+
+Check the open V, solid centre and short point at 16 pixels. The full transparent square stays centred in the 96 × 96 flag box. The HP counter uses a 27 × 27 box before scaling to fit the board.
+
+<details>
+<summary>Built-in image generator · shorter heart with a longer left edge</summary>
+
+The approved revision used the [second render](references/health-heart-v3.png) from the outline and fill passes below.
+
+```text
+Edit this exact flat single ivory heart icon into a noticeably shorter, broader, stockier version. The TWO specific edits are very important: (1) Reduce the occupied height by 18 percent at SAME WIDTH, mostly by bringing the long bottom point UP, and (2) DOUBLE THE LENGTH OF THE OUTERMOST LEFT VERTICAL EDGE so the left side has a much longer straight vertical wall before it begins to taper. Let that vertical edge extend much lower toward the point. The resulting ivory heart should measure about 1.28 times as wide as tall with a short, decisive taper to one crisp downward-facing centre point. Preserve the charming uneven hand-cut silhouette of this exact second heart. Its slightly higher, sloping flat left crown, lower flatter right crown, clipped shoulders, deep broad centre V, and just ONE little triangular chip cut into the OUTER RIGHT edge are important. Retain them.
+For precise shape on the square canvas, trace the polygon through these points, expressed as percentages of canvas width, height. Start at the upper left end of the long vertical side (3%,27%), go to (14%,17%), (34%,13%), (50%,36%) deep V, (63%,20%), (86%,21%), (97%,34%), (97%,44%), (88%,49%), (94%,50%) chip, (50%,87%) bottom tip, then (3%,54%) lower left and straight up to (3%,27%) closing the long vertical edge. Keep the sides crisp and clean, with sharp corners.
+Just ONE solid flat pale warm ivory heart silhouette #FFE6B8, completely opaque filled interior, no details, no border or outlines or drawn lines, no shadows, no dimensional effects or extra chips. No text, labels, coordinates, marks, guides or other subjects. Absolutely clear transparent negative space outside the shape. Match the source square transparent PNG, full heart centred with air above and below.
+```
+
+</details>
+
+<details>
+<summary>Earlier tall heart · outline and fill prompts</summary>
+
+The outline used [the previous heart](references/health-heart-v2c.png) and [the skull](../cards/overlays/skull.png). The second pass filled a transparent patch, using the first result and the previous heart.
+
+```text
+Use case: precise-object-edit. Make ONE replacement for the attached Mostly Fatal Health emblem. Deliver just a single very bold solid ivory HEART pictogram on true transparent alpha, square RGBA PNG. Image 1 is the previous Health heart. REDESIGN ITS OUTER SHAPE to be much more sharply angular and more unmistakably heart shaped, especially at 16 pixels. Image 2 is the companion skull, solely a reference for the decisively hand-cut silhouette, weight and colour. Do not include a skull or a second icon.
+
+Imagine a heraldic dungeon heart carved with a broad chisel in about twelve fearless straight cuts. Two broad, muscular lobes with sliced flat crowns at slightly different angles. Keep the left crown a little higher and the right one a little lower. The two inside top edges plunge into a DEEP and open, clean angular V, a sharp apex about one third down the icon. Strong chamfered upper outer corners and very short near-vertical facets at the widest shoulders. Then TWO LONG unwavering knife-straight diagonals meet at one striking low pointed tip near the vertical centreline. The lower half should clearly be a firm tapering V, like the tip of a shield. Replace the old rounded, bottom-heavy belly. Give a single small angular chisel nick to the outside of the right flank, like one slim, sharp wedge taken out at an oblique angle just below the widest part, opening directly to the transparent outside. Keep it subtle, approximately 8% of the width, never a gaping bite. Big graphic shapes. Each turn a deliberate hard corner with a small handmade asymmetry. Compact, confident and rugged. No curves, bumps, spikes, wings, horns or serrations.
+
+A completely unbroken solid centre. Only ONE flat uniform colour of warm pale bone ivory #FFE6B8, full opacity throughout the silhouette. Absolutely NO shading, gradients, bevel paint, facet lines, cracks, inset graphics, internal holes, glints, shadows, texture, outline, plus sign, glow, lettering, backdrop, other elements, red, or flag. Think flat cut paper. The entire outside including both notches is transparent. Clean anti-aliased perimeter, no matte, no haze, no stray pixels or drop shadow. 1:1 square, front facing, upright, centred optically. Fill about 94 percent of the width and 88 percent of the height. Leave clear transparent space on all four sides. The whole tip must be visible. One single isolated ivory heart icon.
+```
+
+```text
+Correct ONLY the fill of the first heart. The middle is missing. Flood the entire inside of the silhouette with one completely solid flat, pale golden ivory colour #FFE6B8, including ALL of the central hole, every dark area and any shaded areas. The entire heart must be 100% opaque within its outside edges. Make it one uniform sheet of thick cream paper. Image 2 is a reference for the SOLID, uninterrupted pale ivory fill to use everywhere inside the first heart.
+
+Keep the first image's outer contour exactly as it is. Keep its two angled flat tops, the deep V between them, vertical side cuts, its one small triangular chip opening to the exterior on the right edge, and the long perfectly straight diagonal edges that taper to a sharp low tip at the bottom. The second heart is for colour only. Keep the first heart's sharply pointed, angular design. Single, filled, flat, light ivory heart pictogram like a playing card suit. NO gradient, hole, faint area, ghosting, internal detail, texture, stroke, shadow, lighting, glints, reflection, outlines, border or shading of any kind. Completely clean uniform solid flat pale ivory inside from edge to edge. Only the outside of the shape is transparent. Square 1254 × 1254 RGBA PNG, transparent exterior, centred, entire heart in view.
+```
+
+</details>
+
 ## Heavier ivory hearts · Study 9
 
-**Approved for Card Builder · C · Chipped edge.** Use the [solid ivory heart](../cards/overlays/heart.png) with the higher left shoulder and a single triangular chip on the right. The corrected version has a solid centre. Keep the uneven outline and the full transparent canvas. The [first heart](references/health-heart-v1.png), A and B remain here for comparison.
+**Earlier selection · C · Chipped edge.** The [previous solid ivory heart](references/health-heart-v2c.png) was the version with the higher left shoulder and a single triangular chip on the right. The corrected version has a solid centre. Keep the uneven outline and the full transparent canvas. The [first heart](references/health-heart-v1.png), A and B remain here for comparison.
 
 <img src="references/health-hearts-v2-comparison.png" width="806" alt="The original heart followed by A, B and C, first on crimson and then in the upper-left flag at phone size">
 
@@ -119,7 +159,7 @@ Output one true RGBA PNG portrait 1024 by 1536 (2:3), with clear transparent air
 | [B · Heavy right lobe](references/health-heart-v2b.png) | One high shoulder, a deeper cleft and a tip sweeping to the left | +23% |
 | [C · Chipped edge · Approved](references/health-heart-v2c.png) | Stout sides with one triangular nick on the right | +43% |
 
-The figures compare summed pixel opacity on the original 1254 × 1254 transparent canvases. The archived comparison uses the [Deep Jade study](references/health-jade-v7a.png) without an item. Card Builder uses [Silver Ash](../cards/backgrounds/health-default.png) with the same **96 × 96** box centred at **(121, 130)**. Select **health-default** and use **Overlays → Type flag** to hide, show, resize or reset the heart.
+The figures compare summed pixel opacity on the original 1254 × 1254 transparent canvases. The archived comparison uses the [Deep Jade study](references/health-jade-v7a.png) without an item. Card Builder pairs [health-default](../cards/backgrounds/health-default.png) with the [Health frame](../cards/frames/health.png) and the same **96 × 96** box centred at **(121, 130)**. Select **health-default** and use **Overlays → Type flag** to hide, show, resize or reset the heart.
 
 <details>
 <summary>A · High left lobe · generation prompt</summary>
@@ -191,9 +231,9 @@ ICON ONLY. A completely uniform flat single-colour fill with fully opaque interi
 
 ## Crimson flags over the open chest · Study 7
 
-**Approved for Card Builder · C · Silver Ash.** The selection was confirmed by screenshot on 19 December 2026. [health-default](../cards/backgrounds/health-default.png) uses the [original Silver Ash painting](references/health-silver-v7c.png) with the shared crimson frame and flags. The original painting has white daylight. In **Gallery → Backgrounds**, check for golden light on the paving, neutral grey stone in shadow and warm oak. The open chest takes ivory lettering. Deep Jade and Smoky Plum remain comparison studies only.
+**C · Silver Ash.** The [original painting](references/health-silver-v7c.png) was approved by screenshot on 19 December 2026. It records the white daylight and the shade of grey in the stone. The current [health-default](../cards/backgrounds/health-default.png) pairs the [shared dungeon](../cards/backgrounds/primary.png) with the same oak chest. Choose the [crimson set](../cards/frames/health.png) in **Flags and Borders** to see the frame and flags.
 
-[Compare the four chest backgrounds](health-chest-colours.html) · [Original weapon artwork](../cards/backgrounds/weapons-default.png) · [Plain red reference](references/health-monster-crimson-v6.png)
+[Compare the four chest backgrounds](health-chest-colours.html) · [Original weapon artwork](references/weapon-open-chest-ruins.png) · [Plain red reference](references/health-monster-crimson-v6.png)
 
 <img src="references/health-chest-comparison-v7.png" width="1000" alt="Blue-grey, deep jade, smoky plum and silver ash dungeons with matching plain crimson flags and open wooden chests">
 
@@ -266,7 +306,7 @@ Retain the uncluttered dark middle for a separate game item. Keep everything bla
 
 **Colour reference only.** The plain red frame and flag treatment carries forward to the open chest. The monster dungeon and sandstone slab were included in this study by mistake.
 
-[Compare Monster and Health](health-colour.html) · [Original monster background](../cards/backgrounds/enemy-default.png)
+[Compare Monster and Health](health-colour.html) · [Original monster background](references/enemy-dungeon-original.png)
 
 The comparison renders the original monster background twice. A separate colour layer covers just the frame and flags on the Health card. Toggle **Show Health red** to check alignment. At 1024 × 1536 the frame and both flag centres sampled as crimson `#B32626`. The dungeon and slab matched between the two cards. Turning off the colour layer produced identical cards.
 
@@ -346,7 +386,7 @@ KEEP THE REST OF THE SOURCE IMAGE AS IS, precisely. The cool blue-grey arches, p
 
 <img src="references/health-cut-crimson-v4.png" width="340" alt="Plain crimson flags with angled highlights and dark V-shaped bevels hang over blue-grey ruins and an open wooden chest.">
 
-The [generated example](references/health-cut-crimson-v4.png) starts again from the [weapon background](../cards/backgrounds/weapons-default.png). The [Skeleton card](references/skeleton-card.png) supplied the simple flag silhouette and the reference for angular changes of light. Broad crimson faces and a dark lower bevel leave clear space for the ivory overlays. The bronze stays on the chest.
+The [generated example](references/health-cut-crimson-v4.png) starts again from the [weapon background](references/weapon-open-chest-ruins.png). The [Skeleton card](references/skeleton-card.png) supplied the simple flag silhouette and the reference for angular changes of light. Broad crimson faces and a dark lower bevel leave clear space for the ivory overlays. The bronze stays on the chest.
 
 The opaque 1024 × 1536 background leaves the flags, centre and chest empty. A temporary Flutter preview checked all nine Health entries. All titles fit on one line, captions fit within two lines and power 10 fits the right flag.
 
@@ -398,7 +438,7 @@ Return only the single edge-to-edge 1024 × 1536 opaque PNG portrait card backgr
 
 <img src="references/health-chest-v2.png" width="340" alt="Two crimson flags and a matching frame surround cool stone ruins. The open wooden chest has bronze fittings and a deep, empty interior.">
 
-The [generated Health background](references/health-chest-v2.png) uses the [approved weapon background](../cards/backgrounds/weapons-default.png) as its only image reference. The requested change is crimson red on the frame and both flags. Keep the cool shaft of light, stone arches, floor and warm bronze hardware on the chest. The opaque 1024 × 1536 image leaves the flags, item area and chest empty.
+The [generated Health background](references/health-chest-v2.png) uses the [approved weapon background](references/weapon-open-chest-ruins.png) as its only image reference. The requested change is crimson red on the frame and both flags. Keep the cool shaft of light, stone arches, floor and warm bronze hardware on the chest. The opaque 1024 × 1536 image leaves the flags, item area and chest empty.
 
 A temporary Flutter preview used the weapon card’s ivory text and divider. All nine Health titles fit on one line, all captions fit within two lines and power 10 fits the right flag. The ivory heart and consumable illustrations remain separate.
 
@@ -419,7 +459,7 @@ Everything else stays exactly as supplied. Preserve the original cold blue-grey 
 
 <img src="references/health-apothecary-v1.png" width="340" alt="A warm shaft of light falls on an empty stone ledge under a mossy arch. Shelves of clay jars and dried herbs flank the opening. Crimson flags and a sandstone slab are blank.">
 
-The [original generated background](references/health-apothecary-v1.png) is an opaque 1024 × 1536 PNG. The [enemy background](../cards/backgrounds/enemy-default.png) supplied the arch, perspective and sandstone slab. The [weapon background](../cards/backgrounds/weapons-default.png) supplied the frame and flag proportions. The paint target for Health is crimson red `#B32626`.
+The [original generated background](references/health-apothecary-v1.png) is an opaque 1024 × 1536 PNG. The [enemy background](references/enemy-dungeon-original.png) supplied the arch, perspective and sandstone slab. The [weapon background](references/weapon-open-chest-ruins.png) supplied the frame and flag proportions. The paint target for Health is crimson red `#B32626`.
 
 The jars and hanging herbs sit in the shadows at the edges. The warm light from the upper left falls across the bare ledge. Keep the centre clear for the consumable and its contact shadow. The ivory heart, power, title, divider and caption remain separate from the background.
 

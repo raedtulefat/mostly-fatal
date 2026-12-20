@@ -4,7 +4,7 @@ import 'package:flutter/widgets.dart';
 import 'package:mostly_fatal/game/dungeon/deck.dart';
 
 // The order matches the material selector in card_light.frag.
-enum _Layer { silverAsh, bronze, consumable, weapon }
+enum _Layer { consumable, weapon }
 
 // Where the original silhouette meets the paving, in 1024 × 1536 source
 // pixels. These travel through the same framing transform as the illustration.
@@ -36,8 +36,6 @@ const _feet = <String, _Foot>{
 // its own accessibility inversion.
 ImageFrameBuilder? cardLighting(String asset, {required bool onFloor}) {
   final layer = switch (asset) {
-    healthBackground => _Layer.silverAsh,
-    weaponsBackground => _Layer.bronze,
     _ when isHealthAsset(asset) => _Layer.consumable,
     _ when isWeaponAsset(asset) => _Layer.weapon,
     _ => null,

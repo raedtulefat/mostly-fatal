@@ -1,4 +1,7 @@
-import 'package:flutter/services.dart' show rootBundle;
+import 'dart:typed_data';
+
+import 'package:flutter/foundation.dart' show listEquals;
+import 'package:flutter/services.dart' show AssetManifest, rootBundle;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mostly_fatal/menus/card_builder.dart';
@@ -9,30 +12,219 @@ void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   setUp(() => SharedPreferences.setMockInitialValues({}));
 
-  test('Silver Ash retains grey stone and warm oak before lighting', () async {
-    // The colour studies all use the same asset name once bundled.
-    final bytes = await rootBundle.load(healthBackground);
+  Future<ByteData> pixels(String path) async {
+    final bytes = await rootBundle.load(path);
     final image = await decodeImageFromList(bytes.buffer.asUint8List());
     addTearDown(image.dispose);
     expect((image.width, image.height), (1024, 1536));
-    final pixels = (await image.toByteData())!;
+    return (await image.toByteData())!;
+  }
 
-    // The renderer adds gold to the shaft and paving when composing a card.
-    for (final (x, y) in [(287, 197), (512, 512), (368, 920)]) {
-      final i = 4 * (y * image.width + x);
-      final red = pixels.getUint8(i);
-      expect(
-        pixels.getUint8(i + 1),
-        closeTo(red, 5),
-        reason: 'Green at $x, $y',
-      );
-      expect(pixels.getUint8(i + 2), closeTo(red, 5), reason: 'Blue at $x, $y');
+  test('The four scenes share Primary and all three frames fit', () async {
+    final assets = (await AssetManifest.loadFromAssetBundle(rootBundle))
+        .listAssets();
+    expect(
+      assets.where((p) => p.startsWith('assets/cards/backgrounds/')),
+      unorderedEquals([
+        primaryBackground,
+        enemyBackground,
+        healthBackground,
+        weaponsBackground,
+      ]),
+    );
+    expect(
+      assets.where((p) => p.startsWith('assets/cards/frames/')),
+      unorderedEquals([monsterFrame, healthFrame, weaponFrame]),
+    );
+    final primary = await pixels(primaryBackground);
+    ByteData? firstChest;
+    int index(int x, int y) => 4 * (y * 1024 + x);
+    for (var i = index(0, 1128); i < primary.lengthInBytes; i += 4) {
+      if (primary.getUint32(i) != 0x000000ff)
+        fail('Primary must be black below the paving');
     }
-    final oak = 4 * (1074 * image.width + 160);
-    expect(pixels.getUint8(oak), greaterThan(pixels.getUint8(oak + 2) + 30));
+    for (final path in [enemyBackground, healthBackground, weaponsBackground]) {
+      final scene = await pixels(path);
+      final cutoff = index(0, path == enemyBackground ? 1104 : 1013);
+      expect(
+        listEquals(
+          Uint8List.sublistView(primary, 0, cutoff),
+          Uint8List.sublistView(scene, 0, cutoff),
+        ),
+        isTrue,
+        reason: path,
+      );
+      if (path == enemyBackground) {
+        expect(scene.getUint8(index(512, 1400)), greaterThan(180));
+      } else {
+        final oak = index(520, 1042);
+        expect(scene.getUint8(oak), greaterThan(scene.getUint8(oak + 2) + 30));
+        if (firstChest != null) {
+          expect(
+            listEquals(
+              Uint8List.sublistView(firstChest, cutoff),
+              Uint8List.sublistView(scene, cutoff),
+            ),
+            isTrue,
+            reason: 'The two chests must match when their frames are hidden.',
+          );
+        }
+        firstChest = scene;
+      }
+    }
+    for (final path in frameFlags.keys) {
+      final frame = await pixels(path);
+      for (final p in [
+        index(10, 800),
+        index(1016, 600),
+        index(121, 130),
+        index(903, 129),
+      ]) {
+        expect(frame.getUint8(p + 3), 255, reason: path);
+      }
+      for (final p in [
+        index(121, 260),
+        index(903, 260),
+        index(512, 720),
+        index(512, 1400),
+      ]) {
+        expect(frame.getUint8(p + 3), 0, reason: path);
+      }
+    }
+    for (final card in DungeonCard.deck) {
+      expect(
+        frameFlags[card.frame]!.asset,
+        card.details.icon,
+        reason: card.name,
+      );
+    }
   });
 
-  for (final size in [const Size(840, 540), const Size(300, 450)]) {
+  for (final size in const [Size(840, 540), Size(390, 844), Size(280, 450)]) {
+    testWidgets('Flags and Borders can be swapped or removed at $size', (
+      tester,
+    ) async {
+      tester.view.devicePixelRatio = 1;
+      tester.view.physicalSize = size;
+      addTearDown(tester.view.reset);
+      await tester.pumpWidget(
+        const MaterialApp(home: Scaffold(body: CardBuilderTab())),
+      );
+      await tester.pumpAndSettle();
+      final preview = find.byType(LayeredCard);
+      LayeredCard card() => tester.widget<LayeredCard>(preview);
+      final initial = card();
+      final backgrounds = find.text('Backgrounds');
+      final frames = find.text('Flags and Borders');
+      expect(
+        tester.getTopLeft(frames).dy,
+        greaterThan(tester.getTopLeft(backgrounds).dy),
+      );
+      expect(
+        tester.getTopLeft(frames).dy,
+        lessThan(tester.getTopLeft(find.text('Card gallery')).dy),
+      );
+      Finder choice(String path) => find.byKey(ValueKey('choice-$path'));
+      Future<void> tap(Finder target) async {
+        await tester.ensureVisible(target);
+        await tester.pumpAndSettle();
+        await tester.tap(target);
+        await tester.pumpAndSettle();
+        expect(tester.takeException(), isNull);
+      }
+
+      await tap(backgrounds);
+      expect(
+        tester
+            .widgetList<Text>(
+              find.descendant(
+                of: find.byType(GridView).first,
+                matching: find.byType(Text),
+              ),
+            )
+            .map((t) => t.data),
+        ['primary', 'enemy-default', 'health-default', 'weapons-default'],
+      );
+      final rows = <double, int>{};
+      for (final path in defaultFrames.keys) {
+        final row = tester.getTopLeft(choice(path)).dy;
+        rows.update(row, (n) => n + 1, ifAbsent: () => 1);
+      }
+      expect(rows.values, size.width == 280 ? [2, 2] : [4]);
+      await tap(choice(primaryBackground));
+      expect(card().frame, isNull);
+      expect(card().entity, initial.entity);
+      expect(find.byKey(const ValueKey('frame-preview')), findsNothing);
+      expect(find.byKey(const ValueKey('slab-divider')), findsNothing);
+      expect(
+        find.descendant(of: preview, matching: find.byType(Text)),
+        findsNothing,
+      );
+      await tap(frames);
+      final galleryBottom = tester
+          .getBottomLeft(find.byType(SingleChildScrollView).first)
+          .dy;
+      for (final path in frameFlags.keys) {
+        expect(
+          tester.getBottomLeft(choice(path)).dy,
+          lessThanOrEqualTo(galleryBottom),
+        );
+      }
+      for (final frame in [monsterFrame, healthFrame, weaponFrame]) {
+        await tap(choice(frame));
+        expect(card().background, primaryBackground);
+        expect(card().frame, frame);
+        expect(card().details, same(initial.details));
+        expect(card().entity, initial.entity);
+        expect(
+          tester.widget<Semantics>(choice(frame)).properties.selected,
+          isTrue,
+        );
+        final trim = tester.widget<Image>(
+          find.byKey(const ValueKey('frame-preview')),
+        );
+        expect((trim.image as AssetImage).assetName, frame);
+        expect(
+          find.descendant(
+            of: preview,
+            matching: find.bySemanticsLabel(frameFlags[frame]!.category),
+          ),
+          findsOneWidget,
+        );
+        expect(
+          find.descendant(
+            of: preview,
+            matching: find.text('${initial.details.power}'),
+          ),
+          findsOneWidget,
+        );
+      }
+
+      // A hand-picked frame stays put across panels. Selecting it again
+      // removes both flags without taking the caption or illustration away.
+      await tap(choice(enemyBackground));
+      expect(card().frame, weaponFrame);
+      expect(card().background, enemyBackground);
+      expect(find.byKey(const ValueKey('slab-divider')), findsOneWidget);
+      await tap(choice(weaponFrame));
+      expect(card().frame, isNull);
+      expect(card().entity, initial.entity);
+      expect(find.byKey(const ValueKey('frame-preview')), findsNothing);
+      expect(
+        find.descendant(
+          of: preview,
+          matching: find.text('${initial.details.power}'),
+        ),
+        findsNothing,
+      );
+      expect(find.byKey(const ValueKey('slab-divider')), findsOneWidget);
+      await tap(find.text('Monsters'));
+      await tap(choice(monsterDetails.keys.first));
+      expect(card().frame, monsterFrame);
+      expect(card().background, enemyBackground);
+      expect(card().details.title, 'Rat');
+    });
+
     testWidgets(
       'Backgrounds change the ink and preserve the artwork at $size',
       (tester) async {

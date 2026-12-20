@@ -108,6 +108,8 @@ figcaption strong { display: block; font-size: 19px; color: var(--ivory); line-h
 .weapon-card img { width: 100% }
 .weapon-card.ruins { --ink: var(--ivory) }
 /* The optional flat swatch lets the reader compare the painted bevel with its base colour. */
+.weapon-card .trim { position: absolute; inset: 0 }
+#weapons:has(#flat:checked) .trim { display: none }
 .weapon-card .frame { position: absolute; inset: 0; box-shadow: inset 0 0 0 2.25cqw var(--weapon) }
 .frame::before, .frame::after {
   content: ""; position: absolute; top: 2.44%; width: 16.6%; height: 15.14%; background: var(--weapon);
@@ -240,7 +242,7 @@ figcaption strong { display: block; font-size: 19px; color: var(--ivory); line-h
     <div class="row">
       <figure><div class="proof cutout"><img src="../cards/assets/monsters/skeleton.png" alt="Transparent Skeleton on the chosen backdrop"></div>
         <figcaption><strong>Art layer</strong>1024 × 1536 RGBA with the original padding.</figcaption></figure>
-      <figure><div class="proof"><img src="references/skeleton-card.png" alt="Skeleton in the Card Builder preview, with power 4 and the approved caption"></div>
+      <figure><div class="proof"><img src="references/skeleton-primary.png" alt="Skeleton in the Card Builder preview, with power 4 and the approved caption"></div>
         <figcaption><strong>Card Builder</strong>The same art with the dungeon and all four overlays.</figcaption></figure>
     </div>
     <figure class="row" id="monster-fingers">
@@ -289,10 +291,11 @@ figcaption strong { display: block; font-size: 19px; color: var(--ivory); line-h
       </figure>
       <figure>
         <div class="proof"><div class="weapon-card ruins">
-          <img src="../cards/backgrounds/weapons-default.png" alt="Antique Bronze flags above a blue-grey ruined passage and a deep empty oak chest fading into shadow">
+          <img src="../cards/backgrounds/weapons-default.png" alt="Golden light falls across broken paving above a deep empty oak chest">
+          <img class="trim" src="../cards/frames/weapon.png" alt="">
           <div class="frame" aria-hidden="true"></div>
         </div></div>
-        <figcaption><strong>B · Approved background</strong>Ivory lettering sits in the shadow beneath the hinges. The sides of the chest remain visible.</figcaption>
+        <figcaption><strong>B · Current background</strong>Ivory lettering sits in the shadow beneath the hinges. The sides of the chest remain visible.</figcaption>
       </figure>
     </div>
     <template id="lettering">

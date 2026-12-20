@@ -2,7 +2,7 @@
 
 [Weapons guidance](../docs/visual-style.md#weapons) · [Live comparison](examples.html#weapons)
 
-**Approved for Card Builder** — [weapons-default](../cards/backgrounds/weapons-default.png) uses the open chest in the ruins with Antique Bronze `#80602F` on the frame and both flags. The earlier studies remain here for comparison.
+**Card Builder** pairs [weapons-default](../cards/backgrounds/weapons-default.png) with the [Antique Bronze frame and flags](../cards/frames/weapon.png). The chest comes from the [original ruins painting](references/weapon-open-chest-ruins.png). All three card types now use the [same dungeon](../cards/backgrounds/primary.png).
 
 ## Nine weapon cards
 
@@ -265,7 +265,7 @@ The SECOND image is the approved Dagger. Match only its tactile hand-painted bev
 
 The short blade and substantial grip distinguish a Dagger from a Short Sword. A nick breaks the darker cutting edge. A narrow amber reflection catches the opposite bevel. The hilt has a single rivet and a plain bronze cap.
 
-The built-in image generator used [Skeleton](../cards/assets/monsters/skeleton.png) for the bevels and [Goblin](../cards/assets/monsters/goblin.png) for the leather and brass. The original transparent 1024 × 1536 cutout retains its full margins. The Flutter card preview uses the [approved background](../cards/backgrounds/weapons-default.png), [crossed swords](../cards/overlays/crossed_swords.png) and default placement with all four overlays. The point clears the power flag and the pommel meets the chest rim. Card Builder uses the original cutout unchanged.
+The built-in image generator used [Skeleton](../cards/assets/monsters/skeleton.png) for the bevels and [Goblin](../cards/assets/monsters/goblin.png) for the leather and brass. The original transparent 1024 × 1536 cutout retains its full margins. The Flutter card preview uses the [current background](../cards/backgrounds/weapons-default.png), [crossed swords](../cards/overlays/crossed_swords.png) and default placement with all four overlays. The point clears the power flag and the pommel meets the chest rim. Card Builder uses the original cutout unchanged.
 
 <details>
 <summary>Generation prompt for the Dagger</summary>
@@ -318,9 +318,26 @@ Centre the full design optically on a 1024 by 1024 square transparent canvas. Fi
 
 </details>
 
+## Shared dungeon
+
+The built-in image generator used the [original chest painting](references/weapon-open-chest-ruins.png) for the layout and the earlier Flutter lighting comparison for the colour. The [four backgrounds and three independent frames](../docs/card-creation.md#5-assemble-the-card-in-layers) use a single copy of the dungeon painting as their source.
+
+<details>
+<summary>Generation prompt for Primary</summary>
+
+```text
+Use case: precise-object-edit. Asset type: one empty 2:3 portrait 1024 × 1536 game background painting for Mostly Fatal, edge to edge. Image 1 is the edit target and exact spatial template. Image 2 is ONLY the colour and style reference, especially the Dagger and Apple dungeon ruins in the top row. Output exactly one empty background, absolutely no characters or props, no sheet of cards.
+
+Turn Image 1 into the PRIMARY dungeon art layer. KEEP the single matching centred round stone arch cropped close at the top of the image, narrow side pillars right against the picture edges, same scale and vanishing point, darker nested receding arches softened by haze, rough broken paving underfoot and a very clear empty, softly lit dark blue-charcoal centre for a character to be placed later. Match the blue-grey and silver ash stone in the Health and Weapons art of Image 2 AS RENDERED, with one rich honey-gold diagonal shaft entering through a small gap at the upper LEFT around x=245 y=145, fading towards middle, the occasional subtle dust mote in the shaft, amber light catching stone bevels and broken warm gold reflections scudding across the blue-grey floor. Do not tint the entire dungeon orange. Keep the centre dark and spacious. Match the professional stylised hand-painted fantasy art of the references. Make the architectural silhouette, blocks and paving more decisively angular, built from broad hand-painted planar faces, long straight cuts, short angled corners, chipped stone facets on the outlines, narrow warm bevels turning immediately into deep shadow, clean bracing planes. Low-contrast receding space. Restrained, tactile painterly graphic finish, no photographic grit or all-over triangles, no spikes or shards.
+
+REMOVE BOTH hanging brown flags and their bars, ALL of the decorative gold border on all four sides, and the ENTIRE chest including rims and hinges. Reconstruct the masonry behind the flags. The arch and pillars bleed directly to the left, right and top edges. Do not make any rectangular border around it. Very important layout: continue the foreground floor to approximately 73% of the whole picture height (y=1120 on the 1536 canvas), leaving flat paving across the full width at the standing plane y=1030. At y=1120 end the paving with a clean horizontal edge. From there down the bottom 27% of this canvas is COMPLETELY SOLID PURE BLACK #000000, an uninterrupted blank black void edge to edge. No slab, ledge, trim, pedestal, frame, flags, pennants, decoration, UI, placard, ribbons, wooden chest, door, subjects, weapons, items, text, symbols, letters, sparkles or watermarks. Do not create a card mockup or multiple panels. One single portrait background layer with a totally blank black lower 27%.
+```
+
+</details>
+
 ## Foreground chest in the ruins
 
-[Approved source](references/weapon-open-chest-ruins.png) · [Previous foreground chest](references/weapon-open-chest-bronze.png) · [Enemy dungeon](../cards/backgrounds/enemy-default.png)
+[Approved source](references/weapon-open-chest-ruins.png) · [Previous foreground chest](references/weapon-open-chest-bronze.png) · [Enemy dungeon](references/enemy-dungeon-original.png)
 
 The earlier chest looked full of stone. The approved background leaves it empty. Dark wood beneath the hinges fades into shadow, with room for the title and caption. The nested arches pick up a soft blue-grey light. The Antique Bronze frame and flags retain their warm bevels. Card Builder draws the lettering and divider separately in ivory.
 
@@ -402,7 +419,7 @@ These prompts preserve the earlier colour direction and geometry for reference.
 
 ### A · Chest in the dungeon
 
-Inputs in order — [earlier A](references/weapon-distant-chest-v1.png), [dungeon layout](../cards/backgrounds/enemy-default.png), [approved Skeleton](../cards/assets/monsters/skeleton.png). [View blue A](references/weapon-distant-chest.png).
+Inputs in order — [earlier A](references/weapon-distant-chest-v1.png), [dungeon layout](references/enemy-dungeon-original.png), [approved Skeleton](../cards/assets/monsters/skeleton.png). [View blue A](references/weapon-distant-chest.png).
 
 <details>
 <summary>Original generation prompt for A</summary>

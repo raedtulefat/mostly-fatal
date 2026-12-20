@@ -9,12 +9,35 @@ bool isWeaponAsset(String? path) =>
 bool isHealthAsset(String? path) =>
     path?.startsWith('assets/cards/assets/health/') ?? false;
 
+const primaryBackground = 'assets/cards/backgrounds/primary.png';
 const enemyBackground = 'assets/cards/backgrounds/enemy-default.png';
 const weaponsBackground = 'assets/cards/backgrounds/weapons-default.png';
 const healthBackground = 'assets/cards/backgrounds/health-default.png';
+const monsterFrame = 'assets/cards/frames/monster.png';
+const healthFrame = 'assets/cards/frames/health.png';
+const weaponFrame = 'assets/cards/frames/weapon.png';
+const _skull = 'assets/cards/overlays/skull.png';
 const _crossedSwords = 'assets/cards/overlays/crossed_swords.png';
 const heartFlagAsset = 'assets/cards/overlays/heart.png';
 typedef CardTypeFlag = ({String asset, String label, String category});
+
+// This order is also the gallery order. Primary has no trim or caption panel.
+const defaultFrames = <String, String?>{
+  primaryBackground: null,
+  enemyBackground: monsterFrame,
+  healthBackground: healthFrame,
+  weaponsBackground: weaponFrame,
+};
+
+const frameFlags = <String, CardTypeFlag>{
+  monsterFrame: (asset: _skull, label: 'Skull', category: 'Monster'),
+  healthFrame: (asset: heartFlagAsset, label: 'Heart', category: 'Health'),
+  weaponFrame: (
+    asset: _crossedSwords,
+    label: 'Crossed swords',
+    category: 'Weapon',
+  ),
+};
 
 String backgroundForAsset(String path) {
   if (isHealthAsset(path)) return healthBackground;
@@ -35,30 +58,8 @@ class CardDetails {
   final String icon;
   final int power;
   final ({double scale, double panY})? framing;
-
-  CardTypeFlag? typeFlagFor(String background, String? entity) {
-    // A chest keeps its own flag when previewing another category's artwork.
-    final flag = background == enemyBackground && entity != null
-        ? backgroundForAsset(entity)
-        : background;
-    if (flag == healthBackground) {
-      return const (asset: heartFlagAsset, label: 'Heart', category: 'Health');
-    }
-    if (flag == weaponsBackground) {
-      return const (
-        asset: _crossedSwords,
-        label: 'Crossed swords',
-        category: 'Weapon',
-      );
-    }
-    if (isMonsterAsset(entity)) {
-      return (asset: icon, label: 'Skull', category: 'Monster');
-    }
-    return null;
-  }
 }
 
-const _skull = 'assets/cards/overlays/skull.png';
 const monsterDetails = {
   'assets/cards/assets/monsters/rat.png': CardDetails(
     "Rat",
@@ -352,6 +353,7 @@ class DungeonCard {
   int get power => details.power;
   String get name => details.title;
   String get background => backgroundForAsset(asset);
+  String get frame => defaultFrames[background]!;
 
   static final List<DungeonCard> deck = List.unmodifiable([
     for (final entry in monsterDetails.entries)

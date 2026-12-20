@@ -681,16 +681,32 @@ class _DungeonBoardState extends State<DungeonBoard>
             child: Stack(
               fit: StackFit.expand,
               children: [
-                Positioned.fromRect(
-                  rect: layout.header,
-                  child: IgnorePointer(
-                    ignoring: drag != null,
-                    child: BoardHeader(
-                      run: run,
-                      practice: widget.practiceHint != null,
-                      onMenu: widget.onMenu,
-                      onFlee: () => _commit(run, const Move.flee()),
-                      onBlocked: _say,
+                IgnorePointer(
+                  ignoring: drag != null,
+                  child: FocusTraversalGroup(
+                    // Keep keyboard access in the same order as before:
+                    // Flee, menu, then the cards.
+                    policy: WidgetOrderTraversalPolicy(),
+                    child: Stack(
+                      children: [
+                        Positioned.fromRect(
+                          rect: layout.flee,
+                          child: FleeButton(
+                            run: run,
+                            onFlee: () => _commit(run, const Move.flee()),
+                            onBlocked: _say,
+                          ),
+                        ),
+                        Positioned.fromRect(
+                          rect: layout.header,
+                          child: BoardHeader(
+                            run: run,
+                            healthWidth: layout.healthWidth,
+                            practice: widget.practiceHint != null,
+                            onMenu: widget.onMenu,
+                          ),
+                        ),
+                      ],
                     ),
                   ),
                 ),

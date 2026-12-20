@@ -194,6 +194,7 @@ flutter:
     - assets/version.json
     - assets/cards/monsters/
     - assets/cards/backgrounds/
+    - assets/cards/frames/
     - assets/cards/assets/monsters/
     - assets/cards/assets/weapons/
     - assets/cards/assets/health/

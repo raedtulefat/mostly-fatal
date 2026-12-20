@@ -24,7 +24,7 @@ Use the [card creation guide](card-creation.md) for new cards and replacements.
 |---|---:|---|---|---|
 | Monster | 26 | Two per power from 2 to 14 | Charcoal `#292929` | Skull |
 | Weapon | 9 | One per power from 2 to 10 | [Antique Bronze](visual-style.md#antique-bronze-frame-and-flags) `#80602F` with a subtle golden bevel | Crossed swords |
-| Health | 9 | One per power from 2 to 10 | [Plain crimson](visual-style.md#health) `#B32626` | [Chipped heart](../cards/overlays/heart.png) |
+| Health | 9 | One per power from 2 to 10 | [Plain crimson](visual-style.md#health) `#B32626` | [Chiselled heart](../cards/overlays/heart.png) |
 
 ### V1.3.3 — Charcoal
 
@@ -94,7 +94,7 @@ Use dry, understated British humour in the spirit of The Hitchhiker’s Guide to
 | 9 | Greatsword | Requires both hands and most of the corridor. |
 | 10 | Dragon Slayer | Named during a particularly optimistic afternoon. |
 
-**Weapon artwork.** The [Dagger](../cards/assets/weapons/dagger.png) is the approved reference for the set. All [nine weapon cards](../style/references/nine-weapon-cards.png) are available in Card Builder with separate illustrations, bronze backgrounds and ivory overlays. [Golden light](visual-style.md#golden-light-on-cards) catches the weapon and the paving beneath it. The shaded stone stays blue-grey. Greatsword and Dragon Slayer use the [approved longer blades and shorter grips](../style/weapon-studies.md#greatsword-and-dragon-slayer-proportions). On the [approved Dragon Slayer](../style/weapon-studies.md#dragon-slayer-guard), the raised eye looks straight at the player from between the bronze wings.
+**Weapon artwork.** The [Dagger](../cards/assets/weapons/dagger.png) is the approved reference for the set. All [nine weapon cards](../style/references/nine-weapon-cards.png) are available in Card Builder with separate illustrations, the [shared dungeon and open chest](../cards/backgrounds/weapons-default.png), [bronze frames and flags](../cards/frames/weapon.png) and ivory overlays. [Golden light](visual-style.md#golden-light-on-cards) catches the weapon and the paving beneath it. The shaded stone stays blue-grey. Greatsword and Dragon Slayer use the [approved longer blades and shorter grips](../style/weapon-studies.md#greatsword-and-dragon-slayer-proportions). On the [approved Dragon Slayer](../style/weapon-studies.md#dragon-slayer-guard), the raised eye looks straight at the player from between the bronze wings.
 
 ## Health
 
@@ -112,7 +112,7 @@ Use dry, understated British humour in the spirit of The Hitchhiker’s Guide to
 
 **Health artwork.** The [simplified Apple](../cards/assets/health/apple.png) sets the level of detail for the [nine Health cards](../style/references/nine-health-cards.png). In Card Builder, both Health and Assets list the items in power order. Each illustration includes its contact shadow. The [art studies](../style/health-studies.md#health-illustrations) record the framing for each item.
 
-**Health background and symbol.** [Silver Ash](../cards/backgrounds/health-default.png) is the approved setting for all nine Health items. [Golden light](visual-style.md#golden-light-on-cards) falls from the upper left across the item and paving. The shaded arches stay grey. Keep the open oak chest, warm bronze fittings, plain crimson flags and matching frame. The left flag carries the [approved ivory heart](../cards/overlays/heart.png) with its single chip on the right edge. The item, heart, power and lettering are separate layers. [Compare the studies](../style/health-studies.md#crimson-flags-over-the-open-chest--study-7).
+**Health background and symbol.** All nine Health items use [health-default](../cards/backgrounds/health-default.png), a copy of [Primary](../cards/backgrounds/primary.png) with the same open chest as Weapons. [Golden light](visual-style.md#golden-light-on-cards) falls from the upper left across the item and paving. The shaded arches stay grey. The [plain crimson flags and matching frame](../cards/frames/health.png) sit above the painting. The left flag carries the [chiselled ivory heart](../cards/overlays/heart.png). Its deep V, nicked right edge and pointed base also identify HP on the board. The item, heart, power and lettering are separate layers. [Compare the studies](../style/health-studies.md#crimson-flags-over-the-open-chest--study-7).
 
 ## Gameplay reference
 

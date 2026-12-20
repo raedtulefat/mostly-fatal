@@ -60,19 +60,23 @@ Use [the monster comparison table](visual-style.md#which-reference-answers-which
 
 | Layer | Contents |
 | --- | --- |
-| Background | Portrait dungeon, atmosphere, stone floor, type-colour frame, matching empty swallowtail flags and a clear area for lettering |
+| Background | Shared dungeon, light on the paving and either a black lower area, sandstone slab or open chest |
+| Flags and Borders | One transparent layer with a coloured border and two matching empty swallowtail flags |
 | Entity | Isolated subject, equipment and contact shadow with true transparency |
 | Programmatic overlays | Ivory symbol upper left, power upper right, centred title, tapered divider with diamond, then smaller centred flavour text |
 
 Keep lettering, symbols, numbers and divider out of the artwork. The divider follows the title. The caption reflows in the space below it. In **Card Builder → Gallery → Backgrounds**, switch the setting without changing the selected artwork.
 
-| Background | Setting and lettering | Type flag |
+| Background | Lower area and lettering | Default flags and border |
 | --- | --- | --- |
-| [enemy-default](../cards/backgrounds/enemy-default.png) | Warm dungeon, dark ink on sandstone | Skull with a monster selected |
-| [weapons-default](../cards/backgrounds/weapons-default.png) | Blue-grey ruins in golden light, ivory lettering inside the chest | [Crossed swords](../cards/overlays/crossed_swords.png) even with the chest empty |
-| [health-default](../cards/backgrounds/health-default.png) | Silver Ash ruins in golden light, ivory lettering inside the oak chest | [Chipped ivory heart](../cards/overlays/heart.png) even with the chest empty |
+| [primary](../cards/backgrounds/primary.png) | Solid black below the paving, lettering off at first | None |
+| [enemy-default](../cards/backgrounds/enemy-default.png) | Dark ink on chipped sandstone | [Charcoal](../cards/frames/monster.png) with an ivory skull |
+| [health-default](../cards/backgrounds/health-default.png) | Ivory inside the oak chest | [Crimson](../cards/frames/health.png) with the [chiselled heart](../cards/overlays/heart.png) |
+| [weapons-default](../cards/backgrounds/weapons-default.png) | Ivory inside the same oak chest | [Antique Bronze](../cards/frames/weapon.png) with [crossed swords](../cards/overlays/crossed_swords.png) |
 
-Use **Overlays → Type flag** to hide or resize an available symbol.
+In **Flags and Borders** directly below **Backgrounds**, choose a set or tap the selected set again to remove it. The symbol follows the frame. The ink follows the lower panel. Selecting a new illustration restores its matching combination. Use **Overlays → Type flag** to hide or resize the symbol.
+
+To export the four backgrounds and three transparent frames after a change to Primary, run `flutter test tool/bake_card_layers.dart` from the game directory. The [exporter](../game/tool/bake_card_layers.dart) uses the archived paintings for the chest, slab and trim. Keep the paving edge at y = 1128 in the 1024 × 1536 source. Compare the bare backgrounds before inspecting the assembled cards.
 
 **Monsters, weapons and Health items** share the [same placement](visual-style.md#from-transparent-art-to-finished-card).
 

@@ -71,6 +71,7 @@ class LayeredCard extends StatelessWidget {
   const LayeredCard({
     super.key,
     required this.background,
+    required this.frame,
     this.entity,
     required this.overlays,
     required this.details,
@@ -80,20 +81,19 @@ class LayeredCard extends StatelessWidget {
   });
   final int? cacheWidth;
   final String background;
+  final String? frame;
   final String? entity;
   final Set<CardOverlay> overlays;
   final CardDetails details;
   final Map<CardOverlay, String> fonts;
   final Map<CardOverlay, double> sizes;
 
-  Color get _ink => switch (background) {
-    weaponsBackground || healthBackground => _ivory,
-    _ => const Color(0xff321504),
-  };
+  Color get _ink =>
+      background == enemyBackground ? const Color(0xff321504) : _ivory;
 
   @override
   Widget build(BuildContext context) {
-    final flag = details.typeFlagFor(background, entity);
+    final flag = frameFlags[frame];
     // Keep the flags and lettering in the original artwork's coordinate space.
     return FittedBox(
       fit: BoxFit.contain,
@@ -108,6 +108,13 @@ class LayeredCard extends StatelessWidget {
               cacheWidth: cacheWidth,
               imageKey: const ValueKey('card-preview'),
             ),
+            if (frame != null)
+              CardArtImage(
+                frame!,
+                cacheWidth: cacheWidth,
+                imageKey: const ValueKey('frame-preview'),
+                excludeFromSemantics: true,
+              ),
             if (entity != null)
               CardEntityArt(
                 key: const ValueKey('entity-preview'),
@@ -122,7 +129,7 @@ class LayeredCard extends StatelessWidget {
                 height: sizes[CardOverlay.type]!,
                 child: Image.asset(flag.asset, semanticLabel: flag.category),
               ),
-            if (overlays.contains(CardOverlay.power))
+            if (frame != null && overlays.contains(CardOverlay.power))
               Positioned(
                 left: 844,
                 top: 52,
@@ -284,44 +291,6 @@ class SlabDivider extends CustomPainter {
   bool shouldRepaint(SlabDivider oldDelegate) => ink != oldDelegate.ink;
 }
 
-/// Match the approved flat crimson in the full preview and the gallery.
-/// The generated painting underneath has small variations in its reds.
-class _HealthFrame extends CustomPainter {
-  const _HealthFrame();
-
-  static final _crimson = Paint()..color = const Color(0xffb32626);
-  static final _frame = Path()
-    ..fillType = PathFillType.evenOdd
-    ..addRect(const Rect.fromLTWH(0, 0, 1024, 1536))
-    ..addRect(const Rect.fromLTRB(23, 22, 1000, 1514))
-    ..moveTo(33, 35)
-    ..lineTo(209, 35)
-    ..lineTo(197, 49)
-    ..lineTo(189, 49)
-    ..lineTo(189, 274)
-    ..lineTo(120, 213)
-    ..lineTo(51, 274)
-    ..lineTo(51, 49)
-    ..lineTo(44, 49)
-    ..close()
-    ..moveTo(814, 35)
-    ..lineTo(989, 35)
-    ..lineTo(978, 49)
-    ..lineTo(971, 49)
-    ..lineTo(971, 274)
-    ..lineTo(903, 213)
-    ..lineTo(834, 274)
-    ..lineTo(834, 49)
-    ..lineTo(826, 49)
-    ..close();
-
-  @override
-  void paint(Canvas canvas, Size size) => canvas.drawPath(_frame, _crimson);
-
-  @override
-  bool shouldRepaint(_HealthFrame oldDelegate) => false;
-}
-
 /// Apply framing in source pixels so the preview and thumbnails stay in sync.
 class CardArtImage extends StatelessWidget {
   const CardArtImage(
@@ -370,18 +339,6 @@ class CardArtImage extends StatelessWidget {
     );
     if (lighting != null && !excludeFromSemantics) {
       image = Semantics(image: true, child: image);
-    }
-    if (asset == healthBackground) {
-      return FittedBox(
-        child: SizedBox(
-          width: 1024,
-          height: 1536,
-          child: CustomPaint(
-            foregroundPainter: const _HealthFrame(),
-            child: image,
-          ),
-        ),
-      );
     }
     final framing = _framing;
     if (framing == null) return image;

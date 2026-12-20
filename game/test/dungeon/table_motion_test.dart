@@ -16,6 +16,71 @@ void main() {
     const EdgeInsets.only(top: 56, bottom: 34),
   );
 
+  test(
+    'Flee stays under HP and clear of the room, including the last pair',
+    () {
+      final first = DungeonRun.start(winningDeal());
+      var last = first;
+      for (var i = 0; i < 42; i++) {
+        last = last.play(nextMove(last));
+      }
+      expect(last.isFinalRoom, isTrue);
+      for (final (size, safe) in const [
+        (Size(272, 236), EdgeInsets.zero),
+        (Size(320, 568), EdgeInsets.zero),
+        (Size(402, 874), EdgeInsets.only(top: 62, bottom: 34)),
+        (Size(568, 280), EdgeInsets.zero),
+        (Size(844, 390), EdgeInsets.fromLTRB(47, 0, 47, 21)),
+        (Size(764, 934), EdgeInsets.zero),
+        (Size(820, 1180), EdgeInsets.zero),
+        (Size(1280, 800), EdgeInsets.zero),
+      ]) {
+        for (var seed = 0; seed < 20; seed++) {
+          final deal = Placement(seed);
+          final initial = BoardLayout(size, first, deal, safe);
+          final finalPair = BoardLayout(size, last, deal, safe);
+          expect(initial.deck.centre, finalPair.deck.centre);
+          expect(initial.deck.width, finalPair.deck.width);
+          expect(initial.flee, finalPair.flee);
+          expect(initial.flee.top, greaterThanOrEqualTo(initial.header.bottom));
+          expect(
+            initial.flee.center.dx,
+            closeTo(initial.header.left + initial.healthWidth / 2, .01),
+          );
+          expect(initial.flee.shortestSide, greaterThanOrEqualTo(48));
+          for (final board in [initial, finalPair]) {
+            for (final pose in board.poses.values) {
+              final diagonal = pose.rotate(
+                Offset(pose.width / 2, pose.height / 2),
+              );
+              final other = pose.rotate(
+                Offset(-pose.width / 2, pose.height / 2),
+              );
+              final bounds =
+                  Rect.fromPoints(
+                    pose.centre + diagonal,
+                    pose.centre - diagonal,
+                  ).expandToInclude(
+                    Rect.fromPoints(pose.centre + other, pose.centre - other),
+                  );
+              expect(
+                bounds.overlaps(board.flee),
+                isFalse,
+                reason: '$size, seed $seed',
+              );
+            }
+          }
+          if (size == const Size(764, 934)) {
+            expect(
+              initial.poses[Spot.first]!.rect.top,
+              lessThan(initial.flee.bottom),
+            );
+          }
+        }
+      }
+    },
+  );
+
   test('the tilt stays put across rebuilds and equipping a weapon', () {
     final run = DungeonRun.start(firstRoom());
     final first = layout(run);
@@ -66,6 +131,7 @@ void main() {
       (const Size(390, 844), EdgeInsets.zero),
       (const Size(402, 874), const EdgeInsets.only(top: 62, bottom: 34)),
       (const Size(430, 932), EdgeInsets.zero),
+      (const Size(764, 934), EdgeInsets.zero),
       (const Size(844, 390), const EdgeInsets.fromLTRB(47, 0, 47, 21)),
       (const Size(820, 1180), EdgeInsets.zero),
       (const Size(1280, 800), EdgeInsets.zero),
@@ -77,6 +143,15 @@ void main() {
         final corner = Offset(0, size.height);
         final base = table.deck;
         final top = table.deckTop(44);
+        if (size == const Size(764, 934)) {
+          // The upper rim and right edge should both be visible further
+          // into the room, while both cards still cover the screen corner.
+          expect(
+            top.contains(corner + Offset(card.width * .5, -card.width * 1.04)),
+            isTrue,
+          );
+          expect(base.contains(corner + Offset(card.width * .9, 0)), isTrue);
+        }
         for (final pose in [base, top]) {
           expect(pose.width, card.width);
           expect(pose.contains(corner), isTrue, reason: '$size, seed $seed');
@@ -93,6 +168,8 @@ void main() {
         final axis = base.rotate(const Offset(0, 1));
         final edge = right.dx + (size.height - right.dy) * axis.dx / axis.dy;
         expect(weapon.contains(Offset(edge, size.height)), isFalse);
+        expect(table.limit.width, greaterThan(0));
+        expect(table.limit.right, lessThanOrEqualTo(size.width - safe.right));
       }
     }
   });

@@ -73,9 +73,15 @@ These values give the current game its bearings. Local colour can vary widely, a
 
 Keep the strongest hue for a useful distinction. An amber edge can show light on any object. A selected object also needs a persistent mark or shape change. Reserve category colours for the category when a player could confuse them with a state.
 
+### Card back
+
+[Two of a Kind](../cards/reference/two-of-a-kind.png) pairs two grinning skulls with crossed daggers on mottled dark teal. Use the **Antique Gold** finish throughout the print, including the scrolling leaves and double border. Keep the gold leaf flat, with fine creases and small worn patches that let the teal show through. Use the same back on the draw pile, during the deal, when fleeing and around the card details.
+
 ### Interface and buttons
 
 A control should look as if it belongs beside the illustrations and remain obvious to operate. Move the craftsmanship to its silhouette and rim. Keep a quiet field under the label.
+
+**Flee · Trail boots.** Below HP, stagger two ivory boot prints heading upwards, with the left boot one step ahead. Give each boot its own dark outline and draw one continuous outline around the word **Flee** underneath. Let the floor show through between the three shapes. They share a single transparent tap area of 76 × 68 logical pixels, or 64 × 56 on short screens. Mute the prints and word together when fleeing is unavailable.
 
 **Worked example of a primary action carved in sandstone**
 
@@ -135,9 +141,9 @@ Use the shared direction above first. Add subject-specific rules here when a new
 
 <img src="../style/references/card-lighting.png" width="840" alt="Rat and Skeleton beside Apple, Elixir of Life, Dagger and Dragon Slayer under the same upper-left light">
 
-Use Rat’s ears and Skeleton’s brow to judge the colour and width of the highlight. The light is already painted into the enemies. On Health and weapon cards, Flutter carries that gold from the break in the upper-left arch across the subject and onto the paving. Leave the deep stone grey or blue-grey. A few specks of dust catch the beam behind the item.
+All four [backgrounds](card-creation.md#5-assemble-the-card-in-layers) share one painting. [Primary](../cards/backgrounds/primary.png) has a honey-gold shaft through the upper-left arch, blue-grey shadows and warm reflections on the broken paving. Give the stones broad faces with chipped corners and a narrow strip of light on each bevel. Keep the passage dark enough for the figure to stand out. Below the paving, leave the full width solid black.
 
-Follow the light around the form. A thin glint breaks at the turn of a blade. A round apple catches a wider patch on one shoulder. Leave the far edge dark and let a little reflected gold reach the underside. Keep the light inside the silhouette so there is no glowing outline.
+Use Rat’s ears and Skeleton’s brow to judge the colour and width of the highlight. The light is already painted into the monsters. Flutter adds highlights and cast shadows to Health items and weapons. Follow the light around the form. A thin glint breaks at the turn of a blade. A round apple catches a wider patch on one shoulder. Leave the far edge dark and let a little reflected gold reach the underside. Keep the light inside the silhouette so there is no glowing outline.
 
 At card size, look for a short dark shadow touching the base or pommel. It should soften as it stretches to the right, with the texture of the paving still visible. Hide the item in Card Builder. Its shadow should disappear with it, leaving the beam and lit paving in place. The frame, flags, chest and lettering keep their own colours.
 
@@ -147,7 +153,7 @@ At card size, look for a short dark shadow touching the base or pommel. It shoul
 
 | Approved art layer | Card Builder with all layers |
 | --- | --- |
-| <img src="../cards/assets/monsters/skeleton.png" alt="Approved Skeleton on a transparent canvas, rusty sword on the left and free palm up" width="276"> | <img src="../style/references/skeleton-card.png" alt="The finished power 4 Skeleton card in its dungeon with charcoal flags and sandstone caption" width="276"> |
+| <img src="../cards/assets/monsters/skeleton.png" alt="Approved Skeleton on a transparent canvas, rusty sword on the left and free palm up" width="276"> | <img src="../style/references/skeleton-primary.png" alt="The finished power 4 Skeleton card in its dungeon with charcoal flags and sandstone caption" width="276"> |
 | Check the angular bones, separate limbs and comfortable padding. | Check the separation from flags, background and text at play size. |
 
 #### Which reference answers which question?
@@ -190,7 +196,8 @@ For a refinement of an existing option, freeze everything except the requested f
 
 | Layer | What belongs here |
 | --- | --- |
-| Background | Dungeon, light in the air, stone floor, charcoal frame, empty swallowtail flags and rough slab |
+| Background | [Primary with a sandstone slab](../cards/backgrounds/enemy-default.png) below the broken paving |
+| Flags and Borders | [Charcoal frame and two empty swallowtail flags](../cards/frames/monster.png) on a transparent canvas |
 | Monster | One complete character, its held equipment and a soft dark contact shadow on a transparent canvas |
 | Overlays | Ivory skull at upper left, power at upper right, title, tapered divider with diamond, and flavour text on the slab |
 
@@ -237,11 +244,11 @@ Carry the same upper-left light across the metal and the dungeon. Catch a fine l
 
 #### Background studies
 
-**Approved background · [weapons-default](../cards/backgrounds/weapons-default.png)**. Select it under **Card Builder → Gallery → Backgrounds**. The open chest in the ruins uses the [enemy dungeon](../cards/backgrounds/enemy-default.png) as its architectural reference. Keep the receding arches and broken paving. Let the [golden light](#golden-light-on-cards) pick out a few stone edges and the floor under the weapon. Keep the distant stone blue-grey and the bronze fittings and oak warm.
+**[weapons-default](../cards/backgrounds/weapons-default.png)** adds the open oak chest to [Primary](../cards/backgrounds/primary.png). Keep the receding arches and broken paving in the same position as the monster card. The [Antique Bronze frame and flags](../cards/frames/weapon.png) sit on a separate transparent layer.
 
-| A · Earlier study | B · Approved background |
+| A · Earlier study | B · Current background without the frame |
 | --- | --- |
-| <img src="../style/references/weapon-distant-chest-bronze.png" width="276" alt="Bronze frame and flags above a small oak chest on the right and a separate chipped sandstone slab"> | <img src="../cards/backgrounds/weapons-default.png" width="276" alt="Pale light falls through blue-grey arches behind an open bronze-trimmed chest with a dark interior"> |
+| <img src="../style/references/weapon-distant-chest-bronze.png" width="276" alt="Bronze frame and flags above a small oak chest on the right and a separate chipped sandstone slab"> | <img src="../cards/backgrounds/weapons-default.png" width="276" alt="Golden light falls through blue-grey arches behind an open bronze-trimmed chest with a dark interior"> |
 | A worn clasp catches a little light off to the right. Check that a diagonal grip leaves enough of the chest visible to recognise it. | Show the inside walls below the hinges. Let their grain fade into deep shadow until the bottom disappears. Leave the chest empty and set the words over the shadow. |
 
 [Compare both with the approved lettering](../style/examples.html#weapons). Select **Dragon Slayer** for the widest title and power **10**. Switch between **Painted bevel** and **Flat base** to judge the depth of the edge at playing size. The [study record](../style/weapon-studies.md) preserves the earlier colours, chest lining and generation prompts.
@@ -257,7 +264,8 @@ Carry the same upper-left light across the metal and the dungeon. Catch a fine l
 
 | Layer | What to review |
 | --- | --- |
-| Background | One opaque **1024 × 1536** portrait. Keep the dungeon, floor, frame, empty flags and blank lettering area together. Leave clear space through the centre, including room for a long handle. |
+| Background | One opaque **1024 × 1536** portrait. Keep the dungeon, floor and open chest together. Leave clear space through the centre, including room for a long handle. |
+| Flags and Borders | One transparent **1024 × 1536** layer with the bronze frame and two empty flags. Hide it to check the uninterrupted painting beneath. |
 | Weapon | Start with one complete **1024 × 1536 RGBA** cutout. Preserve padding, gaps and any soft contact shadow. Check the tip, guard and grip at thumbnail size. Keep the chest and light in the air on the background. |
 | Overlays | Add the crossed swords, power, title, tapered divider with diamond and caption separately. Use ivory `#FFE6B8` for the title, divider and caption over the dark chest. Keep one title line and at most two caption lines. |
 
@@ -273,11 +281,11 @@ Use the current card’s **1024 × 1110** upper area. Centre the flag contents n
 
 Give each item a shape the player can recognise at a glance. Three cuts identify the loaf. A squat red flask and a tall turquoise one distinguish Health Potion from Elixir of Life. For the rarer items, concentrate the brightest light on one feature such as the honey on Ambrosia or the ember inside Dragon Heart. Keep that light on the object.
 
-**Approved background · [Silver Ash](../cards/backgrounds/health-default.png).** Use **C** in the [colour comparison](../style/health-chest-colours.html) as the source painting. In the finished card, [golden light](#golden-light-on-cards) crosses the arch, the item and the paving. Keep the shaded stone neutral grey and the recesses charcoal. Preserve the warmth of the open oak chest, bronze rim, corner plates and hinges. Let the grain inside the chest fade to near black. Set the title, divider, caption and power in ivory `#FFE6B8`.
+**[health-default](../cards/backgrounds/health-default.png)** uses the same painting and open chest as Weapons. [Silver Ash](../style/references/health-silver-v7c.png), option **C** in the [earlier colour study](../style/health-chest-colours.html), sets the tone of the shaded stone. Preserve the warmth of the oak, bronze rim, corner plates and hinges. Let the grain inside the chest fade to near black. Set the title, divider, caption and power in ivory `#FFE6B8`.
 
-Keep the monster card’s simple flag silhouette. The outer frame, narrow top tabs and swallowtail flags share one flat crimson `#B32626`. Keep the edges plain and the centres clear. The colour layer sits above the painting and below the item and lettering. Use it in both the thumbnail and the preview.
+Keep the monster card’s simple flag silhouette. The [outer frame, narrow top tabs and swallowtail flags](../cards/frames/health.png) share one flat crimson `#B32626`. Keep the edges plain and the centres clear. The colour layer sits above the painting and below the item and lettering. Use it in both the thumbnail and the preview.
 
-**Approved symbol · [Chipped ivory heart](../cards/overlays/heart.png).** Use [option C](../style/health-studies.md#heavier-ivory-hearts--study-9) with its higher left shoulder, low centre point and one small triangular chip in the right edge. Keep the centre solid. The uneven outline carries the character at phone size. Centre the full transparent canvas at **(121, 130)** in the **96 × 96** type box. The heart follows the Health background even when the chest is empty.
+**Health symbol · [Chiselled ivory heart](../cards/overlays/heart.png).** Keep the heart broad, about **1.45 times as wide as it is tall**. Cut a deep V between flat crowns, with the left crown slightly higher. Extend the straight left edge down about a third of the heart’s height before turning towards the short, sharp point. Keep the single nick on the right and the solid centre. Use the same silhouette in [both places](../style/health-studies.md#chiselled-heart) so the player can see which cards restore HP. On the crimson flag, centre the full transparent canvas in the **96 × 96** box at **(121, 130)**. On the board, tint the same heart red beside the HP count.
 
 Keep each consumable and its shadow together on a separate **1024 × 1536 RGBA** canvas. Aim for contact near y = 1340 in the source artwork. Card Builder applies the [individual framing](../style/health-studies.md#health-illustrations) first, scales the item and shadow to **60%** about the centre, then shifts them **68.64 source pixels down**. This leaves a strip of paving visible above the chest. Keep the original artwork at full resolution.
 

@@ -7,9 +7,9 @@ import 'package:mostly_fatal/menus/card_layers.dart';
 import 'package:mostly_fatal/menus/card_lighting.dart';
 
 void main() {
-  test('Only the chest scenes and their items receive the extra light', () {
-    for (final path in [healthBackground, weaponsBackground]) {
-      expect(cardLighting(path, onFloor: false), isNotNull);
+  test('Only items need additional light over the shared dungeon', () {
+    for (final path in [...defaultFrames.keys, ...frameFlags.keys]) {
+      expect(cardLighting(path, onFloor: false), isNull, reason: path);
     }
     for (final entry in cardDetails.entries) {
       final path = entry.key;
@@ -18,7 +18,6 @@ void main() {
       expect(cardLighting(path, onFloor: false), lighting, reason: path);
       expect(cardLighting(entry.value.icon, onFloor: false), isNull);
     }
-    expect(cardLighting(enemyBackground, onFloor: false), isNull);
   });
 
   for (final (asset, contact, cacheWidth) in [
@@ -43,7 +42,7 @@ void main() {
         final key = GlobalKey();
         await tester.pumpWidget(SizedBox.expand(key: key));
         await tester.runAsync(() async {
-          for (final path in [background, asset]) {
+          for (final path in [background, defaultFrames[background]!, asset]) {
             await precacheImage(
               ResizeImage.resizeIfNeeded(cacheWidth, null, AssetImage(path)),
               key.currentContext!,
@@ -60,6 +59,7 @@ void main() {
                 key: key,
                 child: LayeredCard(
                   background: background,
+                  frame: defaultFrames[background],
                   entity: item,
                   details: details,
                   overlays: const {},
@@ -86,7 +86,7 @@ void main() {
         final visible = await render(asset);
         final hidden = await render(null);
         int index(int x, int y) => 4 * ((y ~/ 2) * 512 + x ~/ 2);
-        for (final i in [index(300, 210), index(350, 986)]) {
+        for (final i in [index(300, 210), index(570, 986)]) {
           // The upper-left beam and the lit cobbles both pick up gold.
           final red = visible.getUint8(i);
           final green = visible.getUint8(i + 1);
@@ -95,11 +95,10 @@ void main() {
           expect(green, greaterThan(blue + 35));
           expect(hidden.getUint32(i), visible.getUint32(i));
         }
-        // Unlit stone remains grey on Health and blue-grey on Weapons.
+        // Both cards use the same cool blue-grey recess.
         final wall = index(742, 354);
         final warmth = visible.getUint8(wall) - visible.getUint8(wall + 2);
-        expect(warmth.abs(), lessThan(20));
-        if (background == weaponsBackground) expect(warmth, lessThan(0));
+        expect(warmth, inInclusiveRange(-25, -1));
 
         final floor = index(contact.dx.toInt(), contact.dy.toInt());
         expect(visible.getUint8(floor), lessThan(hidden.getUint8(floor) * .75));

@@ -15,53 +15,6 @@ float luminance(vec3 c) {
   return dot(c, vec3(.25, .65, .10));
 }
 
-// A few static, irregular motes in the shaft, behind the subject.
-float dust(vec2 p) {
-  vec2 cell = p / 52.;
-  vec3 h = fract(floor(cell).xyx * vec3(.1031, .1030, .0973));
-  h += dot(h, h.yzx + 33.33);
-  h = fract((h.xxy + h.yzz) * h.zyx);
-  vec2 d = (fract(cell) - (.18 + .64 * h.xy)) * 52.;
-  return smoothstep(.58, 1., h.z) *
-         (falloff(d / (1.2 + 1.2 * h.x)) + .19 * falloff(d / 8.));
-}
-
-// Keep the frame, swallowtails and bronze lip in the original painting.
-float stoneMask(vec2 p) {
-  float x = min(p.x, canvas.x - p.x);
-  float border = min(min(x - 23., p.y - 22.), 1013. - p.y);
-  float tab = max(abs(x - 120.) - 87., p.y - 50.);
-  float flag = max(abs(x - 120.) - 69., p.y - 214. - .88 * abs(x - 120.));
-  return smoothstep(0., 6., min(border, min(tab, flag)));
-}
-
-vec3 ruins(vec2 p, vec3 stone) {
-  float mask = stoneMask(p);
-  if (mask <= 0.) return stone;
-  float silver = 1. - step(.5, light.x);
-  // Follow the painted diagonal from the break in the arch. Widen and
-  // soften it with distance. Only exposed planes catch the reflected gold.
-  float axis = p.x - (246. + .79 * (p.y - 145.));
-  float shaft = falloff(vec2(axis / (51. + .18 * p.y), (p.y - 210.) / 275.));
-  float arch = falloff((p - vec2(270., 132.)) / vec2(230., 150.));
-  float pool = falloff((p - vec2(437., 923.)) / vec2(418., 151.));
-  float pillars = falloff(vec2((abs(p.x - 512.) - 402.) / 110., (p.y - 495.) / 495.));
-  float bounce = .92 * pool + .6 * pillars + .28 * arch;
-  float key = min(1., 1.30 * shaft + .66 * arch);
-  // Silver Ash starts with a brighter beam than the blue-grey weapon ruins.
-  float value = luminance(stone) * (1. - silver * (.107 * key + .069 * pool));
-  float lit = min(1., key + bounce * smoothstep(.13, .69, value));
-  vec3 honey = vec3(1.30, .79, .335) * value + vec3(.039, .007, .008);
-  vec3 result = mix(stone, min(honey, vec3(1.)), lit);
-  // Warm light in the air is strongest where the beam meets the stone.
-  float mist = falloff((p - vec2(474., 515.)) / vec2(323., 431.));
-  vec3 amber = vec3(1., .53, .105);
-  result += (1. - result) * amber * (.056 * mist + .18 * shaft + .10 * pool);
-  float motes = dust(p) * mist * (1. + .35 * shaft);
-  result += vec3(1., .52, .13) * motes;
-  return mix(stone, clamp(result, 0., 1.), mask);
-}
-
 // The tight shadow touches the actual foot or pommel. The softer cast
 // shadow recedes to the right. Standalone gallery assets have no floor.
 float floorShadow(vec2 p) {
@@ -96,7 +49,7 @@ vec4 item(vec2 p, vec4 src) {
   float facing = clamp(1.39 - .72 * uv.x - .84 * uv.y, 0., 1.);
   float facet = .30 + .70 * smoothstep(.10, .56, value);
   float rim = (.48 * edge + .36 * bevel + .16 * wrap) * facing * facet;
-  float metal = step(2.5, light.x);
+  float metal = light.x;
   vec3 warm = vec3(1., .68, .21);
   vec3 lit = color * mix(vec3(.83, .81, .86), vec3(1.07, 1., .90), facing);
   lit += (1. - lit) * warm * (.19 * facing * facet);
@@ -111,9 +64,5 @@ vec4 item(vec2 p, vec4 src) {
 void main() {
   vec2 p = FlutterFragCoord().xy;
   vec4 src = texture(art, p / canvas);
-  if (light.x < 1.5) {
-    fragColor = vec4(ruins(p, src.rgb), src.a);
-  } else {
-    fragColor = item(p, src);
-  }
+  fragColor = item(p, src);
 }

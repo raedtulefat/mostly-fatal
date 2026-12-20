@@ -108,47 +108,64 @@ class BoardLayout {
     final available = math.max(1.0, w - safe.horizontal - 2 * pad);
     final width = math.min(available, 1190.0);
     final cx = safe.left + available / 2 + pad;
-    final cy = safe.top + (short ? 27.0 : 34.0);
+    final rowHeight = short ? 48.0 : 54.0;
     header = Rect.fromCenter(
-      center: Offset(cx, cy),
+      center: Offset(cx, safe.top + (short ? 1 : 3) + rowHeight / 2),
       width: math.min(width, 860),
-      height: short ? 52 : 62,
+      height: rowHeight,
     );
-    final top = header.bottom + (short ? 6 : 13);
+    healthWidth = math.min(118, header.width * .32);
+    final fleeHeight = short ? 56.0 : 68.0;
+    flee = Rect.fromCenter(
+      center: Offset(
+        header.left + healthWidth / 2,
+        header.bottom + 2 + fleeHeight / 2,
+      ),
+      width: short ? 64 : 76,
+      height: fleeHeight,
+    );
+
     final statusHeight = short ? 29.0 : 45.0;
-    final roomH = math.max(1.0, h - top - statusHeight);
-    final maxWidth = math.min(270.0, width / 2.25);
-    // Budget the visible 70% of a weapon alongside the two possible grids.
-    final two = math.min(width / 2.26, roomH / 4.22);
-    final four = math.min(width / 4.55, roomH / 2.36);
-    final columns = two >= four ? 2 : 4;
-    final rows = 4 ~/ columns;
-    final cardW = math.max(1.0, math.min(math.max(two, four), maxWidth));
-    final handW = cardW * (rows == 2 ? 1 : .78);
-    final spacing = .14 * cardW;
-    final perRow = run.isFinalRoom ? 2 : columns;
-    final actualRows = run.isFinalRoom ? 1 : rows;
-    final cw = run.isFinalRoom
-        ? math.min(
-            width / 2.26,
-            math.min(cardW * 1.24, (roomH - handW * 1.05) / 1.53),
-          )
-        : cardW;
-    final gridH = cw * 1.5 * actualRows + (actualRows - 1) * spacing;
-    final gridW = cw * perRow + (perRow - 1) * spacing;
+    final gap = short ? 6.0 : 13.0;
+    // Fit the cards beside Flee or below it, whichever keeps them larger.
+    // Use the same choice for the last pair so the deck never jumps.
+    final besideWidth = math.max(1.0, 2 * (cx - flee.right - 10));
+    final beside = _RoomGrid(
+      besideWidth,
+      cx,
+      header.bottom + gap,
+      h - statusHeight,
+    );
+    final below = _RoomGrid(width, cx, flee.bottom + gap, h - statusHeight);
+    final grid = beside.cardW > below.cardW ? beside : below;
+    final room = run.isFinalRoom ? grid.pair : grid.full;
+    final perRow = run.isFinalRoom ? 2 : grid.columns;
+    final cw = run.isFinalRoom ? grid.pairWidth : grid.cardW;
+    final cardW = grid.cardW;
+    final handW = grid.handW;
     final bottomH = handW * 1.5 * .70;
-    final upper = top + (roomH - gridH - bottomH) * .5;
     for (var i = 0; i < run.slots.length; i++) {
       final card = run.slots[i];
       if (card == null) continue;
       final spot = Spot.values[i];
       final centre = Offset(
-        cx - gridW / 2 + cw / 2 + i % perRow * (cw + spacing),
-        upper + cw * .75 + i ~/ perRow * (cw * 1.5 + spacing),
+        room.left + cw / 2 + i % perRow * (cw + grid.spacing),
+        room.top + cw * .75 + i ~/ perRow * (cw * 1.5 + grid.spacing),
       );
       poses[spot] = placement.place(centre, cw, spot, card, run);
     }
-    final handCentre = Offset(cx, h - handW * .30);
+    // Reveal more of the back while keeping the tilted pile across both
+    // edges. Reserve the same corner for the last card as for a full deck.
+    final pan = math.min(cardW * .07, short ? 6.0 : 12.0);
+    final angle = placement.deckAngle;
+    final rise = bottomH - cardW * .96 + pan;
+    final right = (cardW * .5 - rise * math.sin(angle)) / math.cos(angle);
+    final deckX = math.min(cardW * .40, cx - handW * .5 - right);
+    deck = CardPose(Offset(deckX, h - rise), cardW, angle: angle, turn: 1);
+
+    // On narrow boards leave space for the weapon's tilt at the bottom edge.
+    final handX = math.max(cx, deckX + right + handW * .58);
+    final handCentre = Offset(handX, h - handW * .30);
     if (run.weapon != null) {
       poses[Spot.weapon] = placement.place(
         handCentre,
@@ -158,32 +175,26 @@ class BoardLayout {
         run,
       );
     }
-    final edge = upper + gridH + cw * .05;
+    final edge = room.bottom + cw * .05;
     bottom = Rect.fromLTRB(0, edge, w, h);
     final textW = math.min(width, 600.0);
     status = Rect.fromCenter(
-      center: Offset(cx, (edge + h - bottomH) / 2),
+      center: Offset(cx, (edge + h - bottomH - pan) / 2),
       width: textW,
-      height: statusHeight,
+      height: statusHeight - pan,
     );
     final span = math.min(
       width,
       math.max(cardW * 2.35, math.min(760.0, w * .87)),
     );
     final side = (span - handW * 1.14) / 2;
+    final limitWidth = side - (handX - cx);
     final handTop = h - bottomH;
-    // Pin the bottom card to the corner. Only the portion above the
-    // screen edge needs to clear the widest possible tilt of the weapon.
-    final angle = placement.deckAngle;
-    final rise = bottomH - cardW * .96;
-    final right = (cardW * .5 - rise * math.sin(angle)) / math.cos(angle);
-    final deckX = math.min(cardW * .33, cx - handW * .58 - right);
-    deck = CardPose(Offset(deckX, h - rise), cardW, angle: angle, turn: 1);
     final clearance = math.min(safe.bottom, bottomH * .25);
     final textY = handTop + (bottomH - clearance) * .52;
     limit = Rect.fromCenter(
-      center: Offset(cx + (span - side) / 2, textY),
-      width: side,
+      center: Offset(cx + (span - limitWidth) / 2, textY),
+      width: limitWidth,
       height: bottomH * .74,
     );
     invitation = Rect.fromCenter(
@@ -199,7 +210,8 @@ class BoardLayout {
   final EdgeInsets safe;
   final poses = <Spot, CardPose>{};
   late final CardPose deck;
-  late final Rect header, bottom, status, limit, invitation;
+  late final double healthWidth;
+  late final Rect header, flee, bottom, status, limit, invitation;
 
   // Paper projects down and to the right in the deck's local coordinates.
   // The painted edges and the origin of each deal use the same spacing.
@@ -253,4 +265,39 @@ class BoardLayout {
       lift: amount,
     );
   }
+}
+
+/// Fit the room and the visible portion of the equipped card together.
+class _RoomGrid {
+  _RoomGrid(double width, double cx, double top, double bottom) {
+    final roomH = math.max(1.0, bottom - top);
+    final maxWidth = math.min(270.0, width / 2.25);
+    // Budget the visible 70% of a weapon alongside the two possible grids.
+    final two = math.min(width / 2.26, roomH / 4.22);
+    final four = math.min(width / 4.55, roomH / 2.36);
+    columns = two >= four ? 2 : 4;
+    final rows = 4 ~/ columns;
+    cardW = math.max(1.0, math.min(math.max(two, four), maxWidth));
+    handW = cardW * (rows == 2 ? 1 : .78);
+    spacing = .14 * cardW;
+    final centre = Offset(cx, top + (roomH - handW * 1.05) / 2);
+    full = Rect.fromCenter(
+      center: centre,
+      width: cardW * columns + (columns - 1) * spacing,
+      height: cardW * 1.5 * rows + (rows - 1) * spacing,
+    );
+    pairWidth = math.min(
+      width / 2.26,
+      math.min(cardW * 1.24, (roomH - handW * 1.05) / 1.53),
+    );
+    pair = Rect.fromCenter(
+      center: centre,
+      width: pairWidth * 2 + spacing,
+      height: pairWidth * 1.5,
+    );
+  }
+
+  late final Rect full, pair;
+  late final double cardW, handW, pairWidth, spacing;
+  late final int columns;
 }

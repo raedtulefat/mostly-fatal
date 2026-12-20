@@ -18,11 +18,11 @@ import 'package:mostly_fatal/ui/modal.dart';
 import 'package:mostly_fatal/ui/pixel/pixel_border_button.dart';
 
 const String _kTestHubFocusText =
-    'Follow a speck beside the torch. It should fall slowly, curve from '
-    'side to side and fade before it reaches the desk.';
+    'Check the antique gold skulls on the deck. Flee and watch for the '
+    'same shade as the cards turn over.';
 const String _kQaPromptFallbackText =
-    'Watch the dust settle at different speeds. Check that Reduce Motion '
-    'keeps the dust and torch still.';
+    'Tap a card. Check that the darker gold border stands out against '
+    'the green around the card details.';
 
 class MenuOverlay extends StatefulWidget {
   const MenuOverlay({required this.game, this.onReady, this.launchComplete})

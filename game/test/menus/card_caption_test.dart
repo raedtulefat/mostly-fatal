@@ -23,6 +23,7 @@ void main() {
         MaterialApp(
           home: LayeredCard(
             background: backgroundForAsset(entry.key),
+            frame: defaultFrames[backgroundForAsset(entry.key)],
             details: card,
             overlays: const {CardOverlay.title, CardOverlay.flavour},
           ),
@@ -61,7 +62,8 @@ void main() {
       await tester.pumpWidget(
         MaterialApp(
           home: LayeredCard(
-            background: 'assets/cards/backgrounds/enemy-default.png',
+            background: enemyBackground,
+            frame: monsterFrame,
             details: card,
             overlays: const {CardOverlay.title, CardOverlay.flavour},
             sizes: {
