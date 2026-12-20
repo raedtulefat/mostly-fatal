@@ -1,9 +1,11 @@
+import 'dart:math' as math;
 import 'dart:typed_data';
 
 import 'package:flutter/foundation.dart' show listEquals;
 import 'package:flutter/services.dart' show AssetManifest, rootBundle;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:mostly_fatal/game/dungeon/card_stock.dart' show cardBackAsset;
 import 'package:mostly_fatal/menus/card_builder.dart';
 import 'package:mostly_fatal/menus/card_layers.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -12,13 +14,39 @@ void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   setUp(() => SharedPreferences.setMockInitialValues({}));
 
-  Future<ByteData> pixels(String path) async {
+  Future<ByteData> pixels(String path, {int width = 1024}) async {
     final bytes = await rootBundle.load(path);
     final image = await decodeImageFromList(bytes.buffer.asUint8List());
     addTearDown(image.dispose);
-    expect((image.width, image.height), (1024, 1536));
+    expect((image.width, image.height), (width, width * 3 ~/ 2));
     return (await image.toByteData())!;
   }
+
+  test('Both gold lines follow the paper through all four corners', () async {
+    const width = 512;
+    const radius = width * cardCornerFraction;
+    final back = await pixels(cardBackAsset, width: width);
+    // Read the two gold bands and the teal gap at the same distances
+    // from the cut edge, from a straight side through to the next side.
+    for (var step = 0; step <= 6; step++) {
+      final angle = step * math.pi / 12;
+      for (final inset in [4.0, 9.0, 14.0, 19.0, 23.5]) {
+        final x = (radius - (radius - inset) * math.cos(angle)).floor();
+        final y = (radius - (radius - inset) * math.sin(angle)).floor();
+        final gold = inset == 9 || inset == 19;
+        for (final u in [x, width - 1 - x]) {
+          for (final v in [y, width * 3 ~/ 2 - 1 - y]) {
+            final red = back.getUint8(4 * (v * width + u));
+            expect(
+              red,
+              gold ? greaterThan(90) : lessThan(70),
+              reason: '($u, $v)',
+            );
+          }
+        }
+      }
+    }
+  });
 
   test('The four scenes share Primary and all three frames fit', () async {
     final assets = (await AssetManifest.loadFromAssetBundle(rootBundle))
@@ -74,6 +102,30 @@ void main() {
     }
     for (final path in frameFlags.keys) {
       final frame = await pixels(path);
+      // The diagonal passes through clear space, the curved band, then
+      // the opening. Clipping a square frame would lose the middle sample.
+      for (final d in [9, 27, 40]) {
+        for (final x in [d, 1023 - d]) {
+          for (final y in [d, 1535 - d]) {
+            expect(
+              frame.getUint8(index(x, y) + 3),
+              d == 27 ? 255 : 0,
+              reason: '$path ($x, $y)',
+            );
+          }
+        }
+      }
+      for (final centre in [120, 903]) {
+        for (final x in [centre - 60, centre, centre + 60]) {
+          for (var y = 8; y <= 50; y++) {
+            expect(
+              frame.getUint8(index(x, y) + 3),
+              255,
+              reason: '$path flag gap at ($x, $y)',
+            );
+          }
+        }
+      }
       for (final p in [
         index(10, 800),
         index(1016, 600),

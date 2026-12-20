@@ -192,7 +192,7 @@ void main() {
   );
 
   testWidgets(
-    'all 44 card backs fit, describe the card and contain no buttons',
+    'all 44 inspections fill the card without the printed back or buttons',
     (tester) async {
       for (final card in DungeonCard.deck) {
         final run = DungeonRun.start(withOpening([card.name]));
@@ -209,6 +209,13 @@ void main() {
         );
         expect(find.text(card.name), findsOneWidget);
         expect(find.text(card.details.flavour), findsOneWidget);
+        expect(find.byType(PrintedBack), findsNothing);
+        final details = find.byType(CardDetailsBack);
+        final surface = find
+            .descendant(of: details, matching: find.byType(DecoratedBox))
+            .first;
+        expect(tester.getTopLeft(surface), tester.getTopLeft(details));
+        expect(tester.getBottomRight(surface), tester.getBottomRight(details));
         expect(find.byType(ButtonStyleButton), findsNothing);
         expect(tester.takeException(), isNull, reason: card.name);
       }
@@ -408,6 +415,11 @@ void main() {
       const Offset(100, 60),
     ]) {
       await tester.tap(slot(Spot.second));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 240));
+      expect(find.byType(CardDetailsBack), findsOneWidget);
+      // During a flip only the pile still shows the ornamental print.
+      expect(find.byType(PrintedBack), findsOneWidget);
       await tester.pumpAndSettle();
       expect(find.byType(Dialog), findsNothing);
       expect(find.text('Longsword'), findsWidgets);

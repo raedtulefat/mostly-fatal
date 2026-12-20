@@ -1,10 +1,14 @@
 // Run with flutter test tool/bake_card_layers.dart from the game directory.
+// The card back export also needs cwebp on PATH.
 // Keep the generated dungeon in backgrounds/primary.png. Only its lower
 // void is cleared. The archived cards supply the original panel and trim art.
 import 'dart:io';
+import 'dart:math' as math;
 import 'dart:ui';
 
+import 'package:flutter/rendering.dart' show Matrix4;
 import 'package:flutter_test/flutter_test.dart';
+import 'package:mostly_fatal/game/dungeon/deck.dart' show cardCornerFraction;
 
 const _card = Rect.fromLTWH(0, 0, 1024, 1536);
 const _backgrounds = 'assets/cards/backgrounds';
@@ -101,32 +105,108 @@ void _panel(
   canvas.restore();
 }
 
-// The bronze trim has a narrower bevel and a slightly shallower swallowtail.
-Path _trim({bool bronze = false}) {
-  final path = Path()
+final _radius = _card.width * cardCornerFraction;
+final _outline = RRect.fromRectAndRadius(_card, Radius.circular(_radius));
+
+// Wrap the original bevel or gold lines round each corner. For each ray
+// from the centre of the arc, map the square edge onto the circular one.
+// The straight runs and the art inside the print stay at their original size.
+void _print(Canvas canvas, Image source) {
+  canvas.save();
+  final shader = ImageShader(
+    source,
+    TileMode.clamp,
+    TileMode.clamp,
+    Matrix4.identity().storage,
+    filterQuality: FilterQuality.low,
+  );
+  final paint = Paint()..shader = shader;
+  const steps = 32;
+  for (final sx in [-1.0, 1.0]) {
+    for (final sy in [-1.0, 1.0]) {
+      final centre = Offset(
+        sx < 0 ? _radius : _card.width - _radius,
+        sy < 0 ? _radius : _card.height - _radius,
+      );
+      final points = [centre], texture = [centre];
+      for (var i = 0; i <= steps; i++) {
+        final angle = math.pi * i / (2 * steps);
+        final ray = Offset(sx * math.cos(angle), sy * math.sin(angle));
+        points.add(centre + ray * _radius);
+        texture.add(
+          centre + ray * (_radius / math.max(ray.dx.abs(), ray.dy.abs())),
+        );
+      }
+      final corner = Vertices(
+        VertexMode.triangleFan,
+        points,
+        textureCoordinates: texture,
+      );
+      canvas.drawVertices(corner, BlendMode.src, paint);
+      corner.dispose();
+      // Keep the old square mitre out of the antialiased outer edge.
+      canvas.clipRect(
+        Rect.fromPoints(centre, centre + Offset(sx, sy) * _radius),
+        clipOp: ClipOp.difference,
+        doAntiAlias: false,
+      );
+    }
+  }
+  shader.dispose();
+  canvas.drawImage(source, Offset.zero, Paint());
+  canvas.restore();
+}
+
+void _frame(Canvas canvas, {Image? source, bool bronze = false}) {
+  final crimson = Paint()..color = const Color(0xffb32626);
+  final rim = Path()
     ..fillType = PathFillType.evenOdd
-    ..addRect(_card)
-    ..addRect(
-      bronze
-          ? const Rect.fromLTRB(22, 20, 1000, 1515)
-          : const Rect.fromLTRB(22, 21, 1002, 1515),
-    );
+    ..addRRect(_outline)
+    ..addRRect(_outline.deflate(21));
+  if (source == null) {
+    canvas.drawPath(rim, crimson);
+  } else {
+    canvas.save();
+    canvas.clipPath(rim);
+    _print(canvas, source);
+    canvas.restore();
+  }
+
+  // Extend only the heads of the flags. The tabs overlap the rim to avoid
+  // a hairline at small scales. Keep both swallowtails and symbols in place.
+  const top = 17.0;
+  final oldTop = bronze ? 36.5 : 39.5;
+  final half = bronze ? 67.5 : 67.0;
+  final shoulder = top + (48 - oldTop) * (211 - top) / (211 - oldTop);
+  final flags = Path();
   for (final x in [120.0, 903.0]) {
-    final top = bronze ? 36.5 : 39.5;
-    final half = bronze ? 67.5 : 67.0;
-    path
+    flags
       ..moveTo(x - 84, top)
       ..lineTo(x + 84, top)
-      ..lineTo(x + 75, 48)
-      ..lineTo(x + half, 48)
+      ..lineTo(x + 75, shoulder)
+      ..lineTo(x + half, shoulder)
       ..lineTo(x + half, 269)
       ..lineTo(x, 211)
       ..lineTo(x - half, 269)
-      ..lineTo(x - half, 48)
-      ..lineTo(x - 75, 48)
+      ..lineTo(x - half, shoulder)
+      ..lineTo(x - 75, shoulder)
       ..close();
   }
-  return path;
+  if (source == null) {
+    canvas.drawPath(flags, crimson);
+  } else {
+    canvas.save();
+    canvas.clipPath(flags);
+    canvas.drawImageRect(
+      source,
+      Rect.fromLTRB(0, oldTop, 1024, 211),
+      const Rect.fromLTRB(0, top, 1024, 211),
+      Paint()..filterQuality = FilterQuality.low,
+    );
+    const tails = Rect.fromLTRB(0, 211, 1024, 269);
+    canvas.drawImageRect(source, tails, tails, Paint());
+    canvas.restore();
+  }
 }
 
 void main() {
@@ -173,17 +253,42 @@ void main() {
           .copySync('$_backgrounds/weapons-default.png');
 
       Directory(_frames).createSync(recursive: true);
-      await _export('$_frames/monster.png', (canvas) {
-        canvas.clipPath(_trim());
-        canvas.drawImage(monster, Offset.zero, Paint());
-      });
-      await _export('$_frames/health.png', (canvas) {
-        canvas.drawPath(_trim(), Paint()..color = const Color(0xffb32626));
-      });
-      await _export('$_frames/weapon.png', (canvas) {
-        canvas.clipPath(_trim(bronze: true));
-        canvas.drawImage(weapon, Offset.zero, Paint());
-      });
+      await _export(
+        '$_frames/monster.png',
+        (canvas) => _frame(canvas, source: monster),
+      );
+      await _export('$_frames/health.png', _frame);
+      await _export(
+        '$_frames/weapon.png',
+        (canvas) => _frame(canvas, source: weapon, bronze: true),
+      );
     },
   );
+
+  test('Export the rounded double border from the full-size print', () async {
+    final back = await _read('../cards/reference/two-of-a-kind.png');
+    final temp = Directory.systemTemp.createTempSync('card-back-');
+    addTearDown(() => temp.deleteSync(recursive: true));
+    final artwork = '${temp.path}/back.png';
+    await _export(artwork, (canvas) {
+      canvas.drawColor(const Color(0xff062625), BlendMode.src);
+      canvas.clipRRect(_outline);
+      _print(canvas, back);
+    });
+    final result = await Process.run('cwebp', [
+      '-quiet',
+      '-resize',
+      '512',
+      '768',
+      '-q',
+      '94',
+      '-m',
+      '6',
+      '-sharp_yuv',
+      artwork,
+      '-o',
+      'assets/table/card_back.webp',
+    ]);
+    expect(result.exitCode, 0, reason: result.stderr.toString());
+  });
 }

@@ -103,10 +103,13 @@ class LayeredCard extends StatelessWidget {
         child: Stack(
           fit: StackFit.expand,
           children: [
-            CardArtImage(
-              background,
-              cacheWidth: cacheWidth,
-              imageKey: const ValueKey('card-preview'),
+            ClipRRect(
+              borderRadius: BorderRadius.circular(1024 * cardCornerFraction),
+              child: CardArtImage(
+                background,
+                cacheWidth: cacheWidth,
+                imageKey: const ValueKey('card-preview'),
+              ),
             ),
             if (frame != null)
               CardArtImage(

@@ -40,15 +40,12 @@ class CardStock extends StatelessWidget {
   Widget build(BuildContext context) {
     final angle = (pose.turn - (pose.turn > .5 ? 1 : 0)) * math.pi;
     final width = pose.width;
-    final radius = BorderRadius.circular(width * .065);
+    final radius = BorderRadius.all(pose.cornerRadius);
     final depth = math.max(1.6, width * .014);
     final base = BoardLayout.layerStep * (width * (stack - 1));
     final lift = pose.lift;
     final offset = width * (.031 + .083 * lift);
-    final edge = RRect.fromRectAndRadius(
-      Rect.fromLTWH(0, 0, width, pose.height),
-      Radius.circular(width * .065),
-    );
+    final edge = radius.toRRect(Rect.fromLTWH(0, 0, width, pose.height));
     return Transform.rotate(
       angle: pose.angle,
       child: Transform(
@@ -198,8 +195,7 @@ class _Rim extends CustomPainter {
   bool shouldRepaint(_Rim old) => old.face != face || old.mark != mark;
 }
 
-/// The back reads like the inscription on one card. Its text describes
-/// the current position, including a lethal hit or an exhausted heal.
+/// Inspection replaces the entire print, including during a flip.
 class CardDetailsBack extends StatelessWidget {
   const CardDetailsBack({super.key, required this.run, required this.spot});
   final DungeonRun run;
@@ -251,6 +247,8 @@ class CardDetailsBack extends StatelessWidget {
     final card = spot.card(run)!;
     const gold = Color(0xffffcd78);
     const cream = Color(0xffffefce);
+    const width = 320.0, height = width * 1.5;
+    const padding = 24.0;
     final kind = switch (card.kind) {
       Encounter.monster => 'Monster',
       Encounter.health => 'Health',
@@ -264,106 +262,85 @@ class CardDetailsBack extends StatelessWidget {
       excludeSemantics: true,
       child: FittedBox(
         child: SizedBox(
-          width: 320,
-          height: 480,
-          child: Stack(
-            fit: StackFit.expand,
-            children: [
-              const PrintedBack(),
-              Positioned.fill(
-                top: 42,
-                bottom: 42,
-                left: 21,
-                right: 21,
-                child: DecoratedBox(
-                  decoration: BoxDecoration(
-                    borderRadius: BorderRadius.circular(23),
-                    border: Border.all(
-                      color: const Color(0xffbb8f4c),
-                      width: 1.6,
-                    ),
-                    gradient: const RadialGradient(
-                      radius: .85,
-                      colors: [Color(0xff183339), Color(0xff0a1a1e)],
-                    ),
-                    boxShadow: const [
-                      BoxShadow(color: Color(0xff000000), blurRadius: 15),
-                    ],
+          width: width,
+          height: height,
+          child: DecoratedBox(
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(width * cardCornerFraction),
+              border: Border.all(color: const Color(0xffbb8f4c), width: 3),
+              gradient: const RadialGradient(
+                radius: .85,
+                colors: [Color(0xff183339), Color(0xff0a1a1e)],
+              ),
+            ),
+            child: Padding(
+              padding: const EdgeInsets.all(padding),
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(
+                    minHeight: height - 2 * padding,
+                    maxWidth: 246,
                   ),
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 16,
-                      vertical: 15,
-                    ),
-                    child: FittedBox(
-                      fit: BoxFit.scaleDown,
-                      child: ConstrainedBox(
-                        constraints: const BoxConstraints(
-                          minHeight: 366,
-                          maxWidth: 246,
-                        ),
-                        child: Column(
-                          mainAxisSize: MainAxisSize.min,
-                          spacing: 8,
-                          mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-                          children: [
-                            Image.asset(
-                              card.details.icon,
-                              width: 44,
-                              height: 44,
-                              color: gold,
-                              filterQuality: FilterQuality.medium,
-                            ),
-                            Text(
-                              '$kind  ·  ${card.power}',
-                              style: const TextStyle(
-                                fontFamily: 'Crimson Pro',
-                                color: gold,
-                                fontSize: 22,
-                              ),
-                            ),
-                            FittedBox(
-                              fit: BoxFit.scaleDown,
-                              child: Text(
-                                card.name,
-                                style: const TextStyle(
-                                  fontFamily: 'mostly-fatal',
-                                  fontSize: 36,
-                                  height: 1.12,
-                                  color: cream,
-                                ),
-                              ),
-                            ),
-                            Text(
-                              card.details.flavour,
-                              textAlign: TextAlign.center,
-                              style: const TextStyle(
-                                fontFamily: 'Crimson Pro',
-                                color: Color(0xffe9d1a8),
-                                fontSize: 20,
-                                height: 1.05,
-                                fontStyle: FontStyle.italic,
-                              ),
-                            ),
-                            const Filigree(),
-                            Text(
-                              detail,
-                              textAlign: TextAlign.center,
-                              style: const TextStyle(
-                                fontFamily: 'Crimson Pro',
-                                fontSize: 21,
-                                height: 1.1,
-                                color: cream,
-                              ),
-                            ),
-                          ],
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    spacing: 8,
+                    mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                    children: [
+                      Image.asset(
+                        card.details.icon,
+                        width: 44,
+                        height: 44,
+                        color: gold,
+                        filterQuality: FilterQuality.medium,
+                      ),
+                      Text(
+                        '$kind  ·  ${card.power}',
+                        style: const TextStyle(
+                          fontFamily: 'Crimson Pro',
+                          color: gold,
+                          fontSize: 22,
                         ),
                       ),
-                    ),
+                      FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: Text(
+                          card.name,
+                          style: const TextStyle(
+                            fontFamily: 'mostly-fatal',
+                            fontSize: 36,
+                            height: 1.12,
+                            color: cream,
+                          ),
+                        ),
+                      ),
+                      Text(
+                        card.details.flavour,
+                        textAlign: TextAlign.center,
+                        style: const TextStyle(
+                          fontFamily: 'Crimson Pro',
+                          color: Color(0xffe9d1a8),
+                          fontSize: 20,
+                          height: 1.05,
+                          fontStyle: FontStyle.italic,
+                        ),
+                      ),
+                      const Filigree(),
+                      Text(
+                        detail,
+                        textAlign: TextAlign.center,
+                        style: const TextStyle(
+                          fontFamily: 'Crimson Pro',
+                          fontSize: 21,
+                          height: 1.1,
+                          color: cream,
+                        ),
+                      ),
+                    ],
                   ),
                 ),
               ),
-            ],
+            ),
           ),
         ),
       ),

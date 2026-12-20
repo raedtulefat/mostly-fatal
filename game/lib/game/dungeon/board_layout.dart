@@ -20,6 +20,7 @@ class CardPose {
   final Offset centre;
   final double width, angle, lift, turn;
   double get height => width * 1.5;
+  Radius get cornerRadius => Radius.circular(width * cardCornerFraction);
   Rect get rect =>
       Rect.fromCenter(center: centre, width: width, height: height);
 
@@ -38,7 +39,7 @@ class CardPose {
     final local = Offset(d.dx * c + d.dy * s, d.dy * c - d.dx * s);
     return RRect.fromRectAndRadius(
       rect.shift(-centre),
-      Radius.circular(width * .065),
+      cornerRadius,
     ).contains(local);
   }
 

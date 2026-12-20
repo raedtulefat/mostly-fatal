@@ -1,3 +1,7 @@
+// The cut of the card, as a fraction of its width. The print, preview,
+// paper edges and touch target all follow the same corners.
+const cardCornerFraction = .065;
+
 // Card Builder and the dungeon share one roster. Artwork paths are stable
 // identities, including the two different monsters at each power.
 bool isMonsterAsset(String? path) =>

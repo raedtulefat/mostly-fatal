@@ -76,7 +76,9 @@ Keep lettering, symbols, numbers and divider out of the artwork. The divider fol
 
 In **Flags and Borders** directly below **Backgrounds**, choose a set or tap the selected set again to remove it. The symbol follows the frame. The ink follows the lower panel. Selecting a new illustration restores its matching combination. Use **Overlays → Type flag** to hide or resize the symbol.
 
-To export the four backgrounds and three transparent frames after a change to Primary, run `flutter test tool/bake_card_layers.dart` from the game directory. The [exporter](../game/tool/bake_card_layers.dart) uses the archived paintings for the chest, slab and trim. Keep the paving edge at y = 1128 in the 1024 × 1536 source. Compare the bare backgrounds before inspecting the assembled cards.
+To export the backgrounds, frames and card back, run `flutter test tool/bake_card_layers.dart` from the game directory with `cwebp` on the path. The [exporter](../game/tool/bake_card_layers.dart) uses the archived paintings for the chest, slab and trim and the full-size Two of a Kind print for the back. Keep the paving edge at y = 1128 in the 1024 × 1536 source. Compare the bare backgrounds before inspecting the assembled cards.
+
+Check the [card edges](visual-style.md#card-edges-and-back) at phone size. The flags must meet the top border on both sides. Check that each frame and both gold lines on the back curve with all four corners.
 
 **Monsters, weapons and Health items** share the [same placement](visual-style.md#from-transparent-art-to-finished-card).
 

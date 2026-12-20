@@ -73,9 +73,13 @@ These values give the current game its bearings. Local colour can vary widely, a
 
 Keep the strongest hue for a useful distinction. An amber edge can show light on any object. A selected object also needs a persistent mark or shape change. Reserve category colours for the category when a player could confuse them with a state.
 
-### Card back
+### Card edges and back
 
-[Two of a Kind](../cards/reference/two-of-a-kind.png) pairs two grinning skulls with crossed daggers on mottled dark teal. Use the **Antique Gold** finish throughout the print, including the scrolling leaves and double border. Keep the gold leaf flat, with fine creases and small worn patches that let the teal show through. Use the same back on the draw pile, during the deal, when fleeing and around the card details.
+The corner radius is **6.5% of the card width**. Curve the inside and outside edges of each printed border around the same centre so the band stays even through the turn. Join both swallowtail flags directly to the top border. Keep the symbols, numbers and flag tips in their usual positions.
+
+[Two of a Kind](../cards/reference/two-of-a-kind.png) pairs two grinning skulls with crossed daggers on mottled dark teal. Use the **Antique Gold** finish throughout the print, including the scrolling leaves and double border. Keep the gold leaf flat, with fine creases and small worn patches that let the teal show through. Both gold lines follow the cut of the card on the draw pile, during the deal and when fleeing.
+
+**Inspection** fills the whole card with dark teal and a single fine gold edge. Keep the type symbol, value, title, caption and effect centred. The ornamental back stays hidden throughout inspection.
 
 ### Interface and buttons
 
