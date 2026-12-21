@@ -13,11 +13,13 @@ import 'run.dart';
 /// A flight owns one pending move. Only after it comes to rest and the short
 /// pause elapses may the room start sliding under the deck.
 sealed class FleeMotion {
-  FleeMotion(this.run, int movingMs)
-    : duration = Duration(milliseconds: movingMs + pause);
+  FleeMotion(this.run, this.flightMs, int settleMs)
+    : duration = Duration(milliseconds: flightMs + settleMs + pause);
 
   static const pause = 90;
   final DungeonRun run;
+  // First contact with the table, before the rebound or skid.
+  final int flightMs;
   final Duration duration;
   ChipPose at(BoardLayout board, double ms);
 }
@@ -36,7 +38,7 @@ double _flipAxis(Offset direction) => math.atan2(direction.dx, -direction.dy);
 /// A tap throws the chip from the pile into the middle of the room. Sample
 /// once per throw in card units, so a resize keeps the same landing.
 class FleeToss extends FleeMotion {
-  FleeToss(BoardLayout board) : super(board.run, flight + rebound) {
+  FleeToss(BoardLayout board) : super(board.run, flight, rebound) {
     final random = math.Random(
       board.placement.seed + 911 * run.number + 137 * run.flees,
     );
@@ -152,7 +154,7 @@ class FleeFlick extends FleeMotion {
     this.rise,
     this.bend,
     this.turns,
-  ) : super(run, flightFor(turns) + settle);
+  ) : super(run, flightFor(turns), settle);
 
   // Give even the longest flick at least twelve frames per turn at 60 Hz.
   static int flightFor(int turns) => 300 + (turns - 1) * 155;
@@ -197,8 +199,7 @@ class FleeFlick extends FleeMotion {
 
     // In the air horizontal speed is constant. On the table it falls to
     // zero, so the skid covers half the distance at the incoming speed.
-    final flight = flightFor(turns);
-    final impact = Offset.lerp(start, end, flight / (flight + settle / 2))!;
+    final impact = Offset.lerp(start, end, flightMs / (flightMs + settle / 2))!;
     final y = start.dy - _heldHeight * d;
     final ceiling = board.header.bottom + .52 * d;
     final target = rise * d * (1 - .36 * math.max(0.0, heading.dy));
@@ -233,9 +234,8 @@ class FleeFlick extends FleeMotion {
       _path = _project(board);
       _board = board;
     }
-    final flight = flightFor(turns);
-    final t = (ms / flight).clamp(0.0, 1.0);
-    final s = ((ms - flight) / settle).clamp(0.0, 1.0);
+    final t = (ms / flightMs).clamp(0.0, 1.0);
+    final s = ((ms - flightMs) / settle).clamp(0.0, 1.0);
     final arc = 4 * t * (1 - t);
     final skid = s * (2 - s);
     final ground = t < 1

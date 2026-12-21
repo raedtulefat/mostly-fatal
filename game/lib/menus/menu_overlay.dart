@@ -6,6 +6,7 @@ import 'package:mostly_fatal/game.dart' hide GameMode;
 import 'package:mostly_fatal/game/game_mode.dart';
 import 'package:mostly_fatal/game/dungeon/board.dart';
 import 'package:mostly_fatal/game/dungeon/board_dialogs.dart';
+import 'package:mostly_fatal/game/dungeon/card_sounds.dart';
 import 'package:mostly_fatal/game/dungeon/practice.dart';
 import 'package:mostly_fatal/menus/main_menu_overlay.dart';
 import 'package:mostly_fatal/menus/menu_style.dart';
@@ -18,15 +19,20 @@ import 'package:mostly_fatal/ui/modal.dart';
 import 'package:mostly_fatal/ui/pixel/pixel_border_button.dart';
 
 const String _kTestHubFocusText =
-    'Flick the Flee chip sideways, upwards and diagonally. Try a curved '
-    'swipe. The chip should turn in the direction you let go.';
+    'Tap Flee, then try a short and a long flick in fresh runs. '
+    'The chip should clack as it lands, before the cards slide back.';
 const String _kQaPromptFallbackText =
-    'Watch the chip rise above its shadow and settle face up. Try short, '
-    'medium and long flicks for one, two and three turns.';
+    'Turn off Card and chip sounds in Settings. Start a run and flee. '
+    'The chip and the cards should stay silent.';
 
 class MenuOverlay extends StatefulWidget {
-  const MenuOverlay({required this.game, this.onReady, this.launchComplete})
-    : super();
+  const MenuOverlay({
+    required this.game,
+    this.onReady,
+    this.launchComplete,
+    this.cardSounds,
+  }) : super();
+  final CardSounds? cardSounds;
   final Future<void>? launchComplete;
   final VoidCallback? onReady;
 
@@ -40,6 +46,8 @@ class MenuOverlay extends StatefulWidget {
 }
 
 class _MenuOverlayState extends State<MenuOverlay> {
+  bool _soundEnabled = GameSettingToggle.cardSounds.defaultValue;
+  CardSounds? get _sounds => _soundEnabled ? widget.cardSounds : null;
   bool _showPrompt = GameSettingToggle.promptBanner.defaultValue;
   bool _showGameMenu = false;
   bool _showSettingsModal = false;
@@ -148,6 +156,7 @@ class _MenuOverlayState extends State<MenuOverlay> {
 
   @override
   void dispose() {
+    widget.cardSounds?.dispose();
     widget.game.gameModeListenable.removeListener(_modeListener);
     widget.game.debugMenuVisibilityListenable.removeListener(
       _debugMenuListener,
@@ -206,8 +215,17 @@ class _MenuOverlayState extends State<MenuOverlay> {
   void _applySettingsToGame() {
     final developerMode = _settings.get(GameSettingToggle.developerMode);
     final debugEnabled = _settings.get(GameSettingToggle.debugEnabled);
-    if (_developerMode != developerMode || _debugEnabled != debugEnabled) {
+    final soundEnabled = _settings.get(GameSettingToggle.cardSounds);
+    if (soundEnabled) {
+      widget.cardSounds?.prepare();
+    } else {
+      widget.cardSounds?.stop();
+    }
+    if (_developerMode != developerMode ||
+        _debugEnabled != debugEnabled ||
+        _soundEnabled != soundEnabled) {
       setState(() {
+        _soundEnabled = soundEnabled;
         _developerMode = developerMode;
         _debugEnabled = debugEnabled;
       });
@@ -329,6 +347,7 @@ class _MenuOverlayState extends State<MenuOverlay> {
               excluding: suspended,
               child: DungeonBoard(
                 session: widget.game.session,
+                sounds: _sounds,
                 launchComplete: widget.launchComplete,
                 onMenu: _toggleGameMenu,
                 onRestart: _restart,
@@ -348,7 +367,9 @@ class _MenuOverlayState extends State<MenuOverlay> {
                     onSettingsTap: _openSettingsModal,
                     onAdminSettingsTap: () => _openSettingsModal(admin: true),
                     onHowToPlay: () => Navigator.of(context).push(
-                      MaterialPageRoute(builder: (_) => const PracticePage()),
+                      MaterialPageRoute(
+                        builder: (_) => PracticePage(sounds: _sounds),
+                      ),
                     ),
                     runWithLoading: _runWithLoading,
                   ),
@@ -434,7 +455,13 @@ class _MenuOverlayState extends State<MenuOverlay> {
                 heightFraction: 0.92,
                 onClose: _closeSettingsModal,
                 child: !_adminSettings
-                    ? const PlayerSettingsMenu()
+                    ? PlayerSettingsMenu(
+                        cardSounds: _soundEnabled,
+                        onSoundChanged: (value) => _handleSettingToggle(
+                          GameSettingToggle.cardSounds,
+                          value,
+                        ),
+                      )
                     : SettingsMenu(
                         game: widget.game,
                         developerMode: _developerMode,

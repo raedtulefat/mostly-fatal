@@ -10,6 +10,7 @@ import 'board_dialogs.dart';
 import 'board_layout.dart';
 import 'board_widgets.dart';
 import 'card_motion.dart';
+import 'card_sounds.dart';
 import 'card_stock.dart';
 import 'flee_chip.dart';
 import 'run.dart';
@@ -23,12 +24,14 @@ class DungeonBoard extends StatefulWidget {
     required this.onMenu,
     required this.onRestart,
     required this.onLeave,
+    this.sounds,
     this.suspended = false,
     this.practiceHint,
     this.launchComplete,
   });
 
   final DungeonSession session;
+  final CardSounds? sounds;
   final VoidCallback onMenu, onRestart, onLeave;
   final bool suspended;
   final String? Function(DungeonRun run)? practiceHint;
@@ -104,10 +107,18 @@ class _DungeonBoardState extends State<DungeonBoard>
   String? _notice;
   Timer? _noticeTimer;
   bool _opening = false;
+  int _sequence = 0;
+  bool _backgrounded = false;
   Future<void>? _ready;
 
   bool get _busy => widget.suspended || _chip.busy || _motion?.dealing == true;
   bool get _reduced => MediaQuery.disableAnimationsOf(context);
+  CardSounds? get _sounds =>
+      widget.suspended ||
+          _backgrounded ||
+          ModalRoute.of(context)?.isCurrent == false
+      ? null
+      : widget.sounds;
 
   @override
   void initState() {
@@ -119,6 +130,7 @@ class _DungeonBoardState extends State<DungeonBoard>
   @override
   void didUpdateWidget(DungeonBoard oldWidget) {
     super.didUpdateWidget(oldWidget);
+    if (oldWidget.sounds != widget.sounds) oldWidget.sounds?.stop();
     if (widget.suspended || oldWidget.session != widget.session) {
       _resetInput();
       if (oldWidget.session != widget.session) _observed = null;
@@ -126,6 +138,8 @@ class _DungeonBoardState extends State<DungeonBoard>
   }
 
   void _resetInput() {
+    _sequence++;
+    widget.sounds?.stop();
     _drag = null;
     _chip.clear();
     _inspecting = null;
@@ -135,7 +149,11 @@ class _DungeonBoardState extends State<DungeonBoard>
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state != AppLifecycleState.resumed) _cancel();
+    _backgrounded = state != AppLifecycleState.resumed;
+    if (_backgrounded) {
+      widget.sounds?.stop();
+      _cancel();
+    }
   }
 
   @override
@@ -143,6 +161,7 @@ class _DungeonBoardState extends State<DungeonBoard>
 
   @override
   void dispose() {
+    widget.sounds?.stop();
     WidgetsBinding.instance.removeObserver(this);
     HardwareKeyboard.instance.removeHandler(_key);
     _noticeTimer?.cancel();
@@ -174,11 +193,26 @@ class _DungeonBoardState extends State<DungeonBoard>
   void _animate(TableMotion motion, DungeonRun before, {bool opening = false}) {
     _clock.stop();
     _motion = null;
-    if (_reduced || widget.suspended) return;
-    _motion = motion;
-    _prior = before;
-    _clock.duration = Duration(milliseconds: motion.duration);
-    _clock.value = 0;
+    final sequence = ++_sequence;
+    if (widget.suspended) return;
+    final reduced = _reduced;
+    if (!reduced) {
+      _motion = motion;
+      _prior = before;
+      _clock.duration = Duration(milliseconds: motion.duration);
+      _clock.value = 0;
+    }
+    void begin() {
+      if (!mounted || sequence != _sequence || widget.suspended) return;
+      if (!reduced) {
+        if (!identical(_motion, motion)) return;
+        _clock.forward();
+      }
+      if (motion.dealing) {
+        _sounds?.play(CardSounds.cues(motion, reduced: reduced));
+      }
+    }
+
     if (opening) {
       // A native game can be loaded under the launch message. Keep all four
       // cards on the deck until the player can actually see the first deal.
@@ -187,10 +221,10 @@ class _DungeonBoardState extends State<DungeonBoard>
         final art = _ready;
         if (launch != null) await launch;
         if (art != null) await art;
-        if (mounted && identical(_motion, motion)) _clock.forward();
+        begin();
       });
     } else {
-      _clock.forward();
+      begin();
     }
   }
 
@@ -438,6 +472,7 @@ class _DungeonBoardState extends State<DungeonBoard>
     _clock
       ..duration = motion.duration
       ..forward(from: 0);
+    _sounds?.play(CardSounds.chipCues(motion.flightMs));
   }
 
   void _finishToss(FleeMotion toss) {
@@ -741,6 +776,7 @@ class _DungeonBoardState extends State<DungeonBoard>
       _layout = BoardLayout(size, run, _placement, safe);
     }
     if (_reduced && _motion != null) {
+      widget.sounds?.stop();
       _clock.stop();
       _motion = null;
     }

@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/services.dart' show LogicalKeyboardKey;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -6,6 +8,7 @@ import 'package:mostly_fatal/game/game_mode.dart';
 import 'package:mostly_fatal/game/dungeon/board.dart';
 import 'package:mostly_fatal/game/dungeon/board_widgets.dart' show TableSurface;
 import 'package:mostly_fatal/game/dungeon/session.dart';
+import 'package:mostly_fatal/game/dungeon/table_flights.dart';
 import 'package:mostly_fatal/menus/menu_overlay.dart';
 import 'package:mostly_fatal/settings/board_floor.dart';
 import 'package:mostly_fatal/settings/settings_storage.dart';
@@ -20,7 +23,12 @@ Finder key(String name) => find.byKey(ValueKey(name));
 Future<void> settle(WidgetTester tester) async {
   await tester.pump();
   await tester.pump();
-  await tester.pump(const Duration(milliseconds: 950));
+  final flights = tester.widgetList<TableFlights>(find.byType(TableFlights));
+  final waitMs = flights.fold(
+    950,
+    (ms, f) => math.max(ms, f.motion.duration + 1),
+  );
+  await tester.pump(Duration(milliseconds: waitMs));
   await tester.pump();
 }
 
@@ -72,6 +80,27 @@ void main() {
     SharedPreferences.setMockInitialValues({});
     await SettingsStorage().save({'developerMode': false});
     await loadBoardFloor();
+  });
+
+  testWidgets('muting cards and the chip persists and keeps other settings', (
+    tester,
+  ) async {
+    await boot(tester, DungeonSession(deal: firstRoom));
+    await press(tester, find.text('Settings'));
+    await press(tester, find.text('Sound'));
+    expect(tester.widget<Switch>(find.byType(Switch)).value, isTrue);
+    await press(tester, find.byType(Switch));
+    expect(tester.widget<Switch>(find.byType(Switch)).value, isFalse);
+    await tester.pumpWidget(const SizedBox.shrink());
+    SharedPreferences.resetStatic();
+    expect(await SettingsStorage().load(), {
+      'developerMode': false,
+      'cardSounds': false,
+    });
+    await boot(tester, DungeonSession(deal: firstRoom));
+    await press(tester, find.text('Settings'));
+    await press(tester, find.text('Sound'));
+    expect(tester.widget<Switch>(find.byType(Switch)).value, isFalse);
   });
 
   test(

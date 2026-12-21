@@ -24,6 +24,7 @@ void main() {
 
       expect(secondsPerWord.value, .35);
       expect(settings.snapshot(), {
+        GameSettingToggle.cardSounds: true,
         GameSettingToggle.developerMode: true,
         GameSettingToggle.promptBanner: false,
         GameSettingToggle.debugEnabled: true,

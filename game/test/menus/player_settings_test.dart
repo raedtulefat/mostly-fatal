@@ -6,9 +6,20 @@ void main() {
   testWidgets('Player tabs switch independently of admin controls', (
     tester,
   ) async {
+    var enabled = true;
     await tester.pumpWidget(
-      const MaterialApp(
-        home: Scaffold(body: SizedBox(width: 300, child: PlayerSettingsMenu())),
+      MaterialApp(
+        home: Scaffold(
+          body: SizedBox(
+            width: 300,
+            child: StatefulBuilder(
+              builder: (context, update) => PlayerSettingsMenu(
+                cardSounds: enabled,
+                onSoundChanged: (value) => update(() => enabled = value),
+              ),
+            ),
+          ),
+        ),
       ),
     );
     final controller = DefaultTabController.of(
@@ -19,7 +30,15 @@ void main() {
       await tester.tap(find.text(label));
       await tester.pumpAndSettle();
       expect(controller.index, index);
-      expect(find.byType(Text), findsNWidgets(3));
+      if (label == 'Sound') {
+        expect(find.text('Card and chip sounds'), findsOneWidget);
+        await tester.tap(find.byType(Switch));
+        await tester.pumpAndSettle();
+        expect(enabled, isFalse);
+      } else {
+        expect(find.text('Card and chip sounds'), findsNothing);
+      }
+      expect(find.text('Developer mode'), findsNothing);
     }
   });
 }

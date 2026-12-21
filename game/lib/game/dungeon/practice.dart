@@ -6,6 +6,7 @@ import 'package:mostly_fatal/ui/pixel/pixel_border_button.dart';
 import 'board.dart';
 import 'board_dialogs.dart';
 import 'board_widgets.dart';
+import 'card_sounds.dart';
 import 'deck.dart';
 import 'run.dart';
 import 'session.dart';
@@ -13,7 +14,8 @@ import 'session.dart';
 /// Two rooms on the real board with the rulebook opening. The player can
 /// experiment freely, including fleeing or taking a different third move.
 class PracticePage extends StatefulWidget {
-  const PracticePage({super.key});
+  const PracticePage({super.key, this.sounds});
+  final CardSounds? sounds;
 
   @override
   State<PracticePage> createState() => _PracticePageState();
@@ -90,6 +92,7 @@ class _PracticePageState extends State<PracticePage> {
   void _exit() => Navigator.of(context).pop();
 
   Future<void> _menu() async {
+    widget.sounds?.stop();
     final action = await showGameModal<String>(
       context: context,
       title: 'Practice',
@@ -152,6 +155,7 @@ class _PracticePageState extends State<PracticePage> {
         }
         return DungeonBoard(
           session: _practice,
+          sounds: widget.sounds,
           practiceHint: _hint,
           onMenu: _menu,
           onRestart: _practice.start,

@@ -12,6 +12,9 @@ enum FlightKind { deal, tuck, carry, settle, discard, hit, inspect }
 /// One timeline for the table. All positions are in board coordinates, so
 /// a return can begin at the actual release point, even mid-flip.
 class CardFlight {
+  static const dealTurnEnd = .85;
+  static const tuckPoint = .68;
+
   const CardFlight(
     this.card,
     this.from,
@@ -41,11 +44,11 @@ class CardFlight {
       case FlightKind.tuck:
         // Turn face down clear of the stack, then slide UNDER its right edge.
         final lip = to.shifted(to.rotate(Offset(to.width * 1.12, 0)));
-        if (t < .68) {
+        if (t < tuckPoint) {
           return CardPose.between(
             from,
             lip,
-            Curves.easeInOut.transform(t / .68),
+            Curves.easeInOut.transform(t / tuckPoint),
             arch: from.width * .28,
             spin: .13,
             rise: .65,
@@ -54,7 +57,7 @@ class CardFlight {
         return CardPose.between(
           lip,
           to,
-          Curves.easeInOut.transform((t - .68) / .32),
+          Curves.easeInOut.transform((t - tuckPoint) / (1 - tuckPoint)),
         );
       case FlightKind.deal:
       case FlightKind.carry:
@@ -73,7 +76,10 @@ class CardFlight {
           angle: fly.angle,
           lift: math.sin(math.pi * t) * .8,
           turn: deal
-              ? 1 - Curves.easeInOut.transform((t / .85).clamp(0.0, 1.0))
+              ? 1 -
+                    Curves.easeInOut.transform(
+                      (t / dealTurnEnd).clamp(0.0, 1.0),
+                    )
               : 0,
         );
       case FlightKind.hit:
@@ -106,6 +112,11 @@ class CardFlight {
 class TableMotion {
   TableMotion(this.flights, this.finalCount);
 
+  // Scale only the deal. At 1.0 each card flies for 410 ms, 89 ms apart.
+  static const double dealSpeed = 0.60;
+  static final int _dealIntervalMs = (89 / dealSpeed).round();
+  static final int _dealDurationMs = (410 / dealSpeed).round();
+
   final List<CardFlight> flights;
   final int finalCount;
   late final int duration = flights.map((f) => f.end).reduce(math.max);
@@ -132,8 +143,8 @@ class TableMotion {
         layout.poses[Spot.values[i]]!,
         FlightKind.deal,
         lands: Spot.values[i],
-        start: start + (i - first) * 89,
-        duration: 410,
+        start: start + (i - first) * _dealIntervalMs,
+        duration: _dealDurationMs,
       ),
   ];
 

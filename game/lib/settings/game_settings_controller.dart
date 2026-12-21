@@ -1,6 +1,7 @@
 import 'package:mostly_fatal/settings/settings_storage.dart';
 
 enum GameSettingToggle {
+  cardSounds(true),
   developerMode(true),
   promptBanner(false),
   debugEnabled(true),

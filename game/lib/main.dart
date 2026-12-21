@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:mostly_fatal/settings/board_floor.dart';
+import 'package:mostly_fatal/game/dungeon/card_sounds.dart';
 import 'package:mostly_fatal/ui/stone.dart';
 import 'package:mostly_fatal/ui/stone_slider.dart';
 
@@ -45,6 +46,7 @@ Future<void> main() async {
             GameWidget(game: game),
             MenuOverlay(
               game: game,
+              cardSounds: CardSounds(),
               onReady: () => menuReady.complete(),
               launchComplete: kIsWeb ? null : launchComplete.future,
             ),

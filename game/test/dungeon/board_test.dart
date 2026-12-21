@@ -8,6 +8,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:mostly_fatal/game/dungeon/board.dart';
 import 'package:mostly_fatal/game/dungeon/board_actions.dart';
 import 'package:mostly_fatal/game/dungeon/board_widgets.dart';
+import 'package:mostly_fatal/game/dungeon/card_sounds.dart';
 import 'package:mostly_fatal/game/dungeon/card_stock.dart';
 import 'package:mostly_fatal/game/dungeon/deck.dart';
 import 'package:mostly_fatal/game/dungeon/flee_chip.dart';
@@ -20,6 +21,24 @@ import 'package:mostly_fatal/menus/card_layers.dart' show LayeredCard;
 import 'fixtures.dart';
 
 Finder keyed(String name) => find.byKey(ValueKey(name));
+
+class _SoundLog implements CardSounds {
+  final played = <Map<String, int>>[];
+  bool active = false;
+  @override
+  void play(Map<String, int> sounds) {
+    active = true;
+    played.add(sounds);
+  }
+
+  @override
+  void prepare() {}
+  @override
+  void stop() => active = false;
+  @override
+  void dispose() => stop();
+}
+
 Finder slot(Spot s) => keyed('spot-${s.name}');
 
 ChipPose flyingPose(WidgetTester tester) =>
@@ -60,6 +79,7 @@ Future<DungeonSession> mount(
   List<DungeonCard> Function() deck = firstRoom,
   bool reduced = false,
   Future<void>? launchComplete,
+  CardSounds? sounds,
 }) async {
   tester.view.devicePixelRatio = 1;
   tester.view.physicalSize = size;
@@ -73,6 +93,7 @@ Future<DungeonSession> mount(
           data: MediaQueryData(size: size, disableAnimations: reduced),
           child: DungeonBoard(
             session: session,
+            sounds: sounds,
             launchComplete: launchComplete,
             onMenu: () {},
             onRestart: session.start,
@@ -114,26 +135,64 @@ Future<void> drag(
 }
 
 void main() {
+  testWidgets('leaving the app cancels the deal without replaying it', (
+    tester,
+  ) async {
+    final log = _SoundLog();
+    final gate = Completer<void>();
+    await mount(
+      tester,
+      const Size(390, 844),
+      sounds: log,
+      launchComplete: gate.future,
+    );
+    gate.complete();
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 100));
+    expect(log.active, isTrue);
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+    expect(log.active, isFalse);
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    await tester.pumpAndSettle();
+    expect(log.played, hasLength(1));
+    await drag(tester, Spot.second, Spot.first);
+    expect(log.played, hasLength(1));
+    await drag(tester, Spot.weapon, Spot.third);
+    expect(log.played.last.values, [539, 687, 835]);
+    expect(log.played, hasLength(2));
+    await tester.pumpWidget(const SizedBox.shrink());
+    expect(log.active, isFalse);
+  });
+
   testWidgets(
     'the first deal waits for launch and the whole pile precedes a fresh deal',
     (tester) async {
       final gate = Completer<void>();
+      final log = _SoundLog();
       final session = await mount(
         tester,
         const Size(390, 844),
         launchComplete: gate.future,
+        sounds: log,
       );
       expectPile(tester, 44);
       expectNoFlee();
       expect(keyed('flight-deal-Ogre'), findsNothing);
       await tester.pump(const Duration(seconds: 1));
+      expect(log.played, isEmpty);
       expectPile(tester, 44);
       gate.complete();
       await tester.pump();
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 125));
-      expectPile(tester, 42);
+      expect(log.played.single.values, [229, 377, 525, 673]);
+      expectPile(tester, 43);
       expect(keyed('flight-deal-Ogre'), findsOneWidget);
+      await tester.pump(const Duration(milliseconds: 25));
+      expectPile(tester, 42);
+      expect(keyed('flight-deal-Longsword'), findsOneWidget);
+      await tester.pump(const Duration(milliseconds: 950));
+      expect(find.byType(TableFlights), findsOneWidget);
       expectNoFlee();
       expect(session.moves, isEmpty);
       await tester.pumpAndSettle();
@@ -145,6 +204,10 @@ void main() {
       final layout = tester.widget<DrawPile>(find.byType(DrawPile)).layout;
       await tester.tap(keyed('flee'));
       await tester.pump();
+      expect(log.played.last, {
+        'assets/audio/red_clay_release.wav': 0,
+        'assets/audio/red_clay_landing.wav': 520,
+      });
       expect(keyed('flee'), findsNothing);
       expect(find.bySemanticsLabel('Flee'), findsNothing);
       expect(flyingCentre(tester), start);
@@ -168,6 +231,7 @@ void main() {
       expect(landed.dy, greaterThan(peak.dy));
       expect(keyed('inspected-card'), findsNothing);
       await tester.pump(const Duration(milliseconds: FleeMotion.pause - 1));
+      expect(log.played, hasLength(2));
       expect(flyingCentre(tester), landed);
       expect(session.run, same(initial));
       expect(session.moves, isEmpty);
@@ -175,6 +239,17 @@ void main() {
       // The controller completes on the first frame past its duration.
       await tester.pump(const Duration(milliseconds: 16));
       expect(session.moves.single.kind, MoveKind.flee);
+      expect(log.played, hasLength(3));
+      expect(log.played.last.values, [
+        273,
+        366,
+        459,
+        552,
+        1018,
+        1166,
+        1314,
+        1462,
+      ]);
       expectNoFlee();
       await tester.pump(const Duration(milliseconds: 400));
       expect(keyed('flight-tuck-Ogre'), findsOneWidget);
@@ -614,13 +689,24 @@ void main() {
   testWidgets('tapping the chip label skips the toss with reduced motion', (
     tester,
   ) async {
-    final session = await mount(tester, const Size(844, 390), reduced: true);
+    final log = _SoundLog();
+    final session = await mount(
+      tester,
+      const Size(844, 390),
+      reduced: true,
+      sounds: log,
+    );
     final target = tester.getRect(keyed('flee'));
     expect(target.shortestSide, greaterThanOrEqualTo(48));
     final label = target.center + Offset(0, target.height * .16);
     await tester.tapAt(label);
     await tester.pump();
     expect(session.run!.flees, 1);
+    expect(log.played.last, {
+      'assets/audio/red_clay_landing.wav': 0,
+      'assets/audio/old_parchment_1.wav': 120,
+      'assets/audio/dealer_flick_1.wav': 240,
+    });
     expect(find.byType(FleeFlight), findsNothing);
     expect(find.byType(TableFlights), findsNothing);
     expectNoFlee();
@@ -628,6 +714,7 @@ void main() {
     await tester.pump();
     expect(find.textContaining('You fled the last room.'), findsNothing);
     expect(session.run!.flees, 1);
+    expect(log.played, hasLength(2));
   });
 
   testWidgets(
@@ -652,6 +739,35 @@ void main() {
       expectNoFlee();
     },
   );
+
+  for (final (reach, flightMs) in [(0.2, 300), (0.6, 455), (1.0, 610)]) {
+    testWidgets('Red clay lands at $flightMs ms after the flick is released', (
+      tester,
+    ) async {
+      final log = _SoundLog();
+      final game = await mount(tester, const Size(390, 844), sounds: log);
+      final layout = tester.widget<DrawPile>(find.byType(DrawPile)).layout;
+      final start = tester.getCenter(keyed('flee'));
+      final pointer = await tester.startGesture(start);
+      await pointer.moveTo(Offset.lerp(start, layout.room.center, reach)!);
+      await tester.pump(const Duration(milliseconds: 360));
+      expect(log.played, hasLength(1));
+      await pointer.up();
+      await tester.pump();
+      expect(log.played.last, {
+        'assets/audio/red_clay_release.wav': 0,
+        'assets/audio/red_clay_landing.wav': flightMs,
+      });
+      await tester.pump(Duration(milliseconds: flightMs));
+      expect(flyingPose(tester).height, closeTo(0, .001));
+      expect(game.moves, isEmpty);
+      expect(log.played, hasLength(2));
+      await tester.pumpAndSettle();
+      expect(game.moves.single.kind, MoveKind.flee);
+      expect(log.played, hasLength(3));
+      expect(log.played.last.keys.first, 'assets/audio/old_parchment_1.wav');
+    });
+  }
 
   for (final kind in [PointerDeviceKind.touch, PointerDeviceKind.mouse]) {
     testWidgets('a $kind flick carries past release without a high bounce', (
@@ -807,7 +923,8 @@ void main() {
   testWidgets(
     'cancelling a chip drag restores the button without spending a move',
     (tester) async {
-      final game = await mount(tester, const Size(390, 844));
+      final log = _SoundLog();
+      final game = await mount(tester, const Size(390, 844), sounds: log);
       final start = tester.getCenter(keyed('flee'));
       for (final keyboard in [false, true]) {
         final pointer = await tester.startGesture(start);
@@ -823,6 +940,7 @@ void main() {
         }
         await tester.pumpAndSettle();
         expect(game.moves, isEmpty);
+        expect(log.played, hasLength(1));
         expect(tester.getCenter(keyed('flee')), start);
         expect(find.byType(FleeFlight), findsNothing);
       }

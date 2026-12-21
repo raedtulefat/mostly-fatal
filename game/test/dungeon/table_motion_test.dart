@@ -475,13 +475,12 @@ void main() {
   test('each opening card lifts and flips from the deck in sequence', () {
     final table = layout(DungeonRun.start(firstRoom()));
     final opening = TableMotion.opening(table);
-    expect(opening.flights, hasLength(4));
+    expect(opening.flights.map((f) => f.start), [0, 148, 296, 444]);
+    expect(opening.flights.map((f) => f.duration), everyElement(683));
+    expect(opening.duration, 1127);
     expect(opening.deckCount(0), 44);
     expect(opening.deckCount(opening.duration.toDouble()), 40);
-    var previous = -1;
     for (final flight in opening.flights) {
-      expect(flight.start, greaterThan(previous));
-      previous = flight.start;
       final top = table.deckTop(opening.deckCount(flight.start.toDouble()));
       expect(flight.from.centre, top.centre);
       expect(flight.from.angle, top.angle);
@@ -516,7 +515,9 @@ void main() {
         expect(motion.deckCount(0), run.draw.length);
         expect(motion.deckCount(tuck.last.end.toDouble()), run.draw.length + 4);
         expect(motion.deckCount(motion.duration.toDouble()), run.draw.length);
-        expect(deal.first.start, greaterThan(tuck.last.end));
+        expect(tuck.last.end, 744);
+        expect(deal.first.start, tuck.last.end + 45);
+        expect(motion.duration - deal.first.start, 1127);
         for (final flight in tuck) {
           expect(flight.at(0).turn, 0);
           final lip = flight.at(.68);
@@ -562,6 +563,7 @@ void main() {
     expect(carry.to, same(after.poses[Spot.first]));
     final last = motion.flights.singleWhere((f) => f.kind == FlightKind.deal);
     expect(last.card, run.draw.single);
+    expect(last.duration, 683);
     expect(last.from.centre, layout(run).deck.centre);
     expect(last.from.width, layout(run).deck.width);
     expect(motion.deckCount(0), 1);

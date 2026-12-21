@@ -19,14 +19,20 @@ import "package:mostly_fatal/menus/card_builder.dart";
 import "button_builder.dart";
 
 class PlayerSettingsMenu extends StatelessWidget {
-  const PlayerSettingsMenu({super.key});
+  const PlayerSettingsMenu({
+    super.key,
+    required this.cardSounds,
+    required this.onSoundChanged,
+  });
+  final bool cardSounds;
+  final ValueChanged<bool> onSoundChanged;
 
   @override
-  Widget build(BuildContext context) => const DefaultTabController(
+  Widget build(BuildContext context) => DefaultTabController(
     length: 3,
     child: Column(
       children: [
-        Material(
+        const Material(
           color: Colors.transparent,
           child: TabBar(
             labelPadding: EdgeInsets.zero,
@@ -42,7 +48,24 @@ class PlayerSettingsMenu extends StatelessWidget {
         ),
         Expanded(
           child: TabBarView(
-            children: [SizedBox.shrink(), SizedBox.shrink(), SizedBox.shrink()],
+            children: [
+              const SizedBox.shrink(),
+              SingleChildScrollView(
+                child: SwitchListTile(
+                  title: const Text(
+                    "Card and chip sounds",
+                    style: TextStyle(color: Colors.white),
+                  ),
+                  activeThumbColor: const Color(0xffffd797),
+                  activeTrackColor: const Color(0xff95501e),
+                  inactiveThumbColor: menuFillPrimary,
+                  inactiveTrackColor: menuFillMid,
+                  value: cardSounds,
+                  onChanged: onSoundChanged,
+                ),
+              ),
+              const SizedBox.shrink(),
+            ],
           ),
         ),
       ],

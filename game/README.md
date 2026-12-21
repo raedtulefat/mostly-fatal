@@ -30,6 +30,16 @@ On web, the game opens at the main menu. Choose **Continue** to resume a saved r
 
 A single local checkpoint records the shuffled deck and accepted moves. Continue replays those moves through the same rules to restore an unfinished run. A completed run clears its checkpoint. If storage fails, the in-memory position stays playable and the board offers a retry.
 
+## Card and chip sounds
+
+Choose **Settings → Sound → Card and chip sounds** to mute both in runs and practice. The choice is saved on this device.
+
+Each new card uses one of four takes of **Dealer’s flick**. A card carried over to the next room stays silent.
+
+Tap or flick **Flee** to hear **Red clay** as the chip leaves your hand and lands. A tap lands after 520 ms. A flick lands after 300, 455 or 610 ms, depending on how far you drag it. Holding the chip or cancelling a drag is silent. Once the chip settles, **Old parchment** accompanies the cards sliding back under the pile. With reduced motion, fleeing plays one immediate clack, one slide and one deal.
+
+The card mixes use CC0 recordings by Daniel Tue ([Card Slide](https://myfreesounds.com/sounds/studio-card-slide) and [Deal Tap](https://myfreesounds.com/sounds/studio-deal-tap)), [KevinHilt](https://freesound.org/people/KevinHilt/sounds/196541/) and [Vrymaa](https://freesound.org/people/Vrymaa/sounds/734631/). Red clay layers chip recordings from [Kenney’s Casino Audio](https://cc0-sounds.exi.software/collection/kenney_casinoaudio/) and wooden pieces from [taure](https://freesound.org/people/taure/sounds/555190/) with synthesised resonance. All ten clips are bundled for offline playback.
+
 ## Gameplay verification
 
 Run `flutter test --no-pub test/dungeon` locally and add `--platform chrome` for browser tests. The suite covers full-deck drag runs, defeat, checkpoint replay, invalid input, interrupted saves and practice. The randomised tests check rules and termination. The [balance benchmark](../specs/202612181949-mostly-fatal-balance-formula-and-100-baseline.md) remains deferred.
