@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' as math;
 import 'dart:ui' show PointerDeviceKind;
 
 import 'package:flutter/services.dart' show LogicalKeyboardKey;
@@ -9,6 +10,8 @@ import 'package:mostly_fatal/game/dungeon/board_actions.dart';
 import 'package:mostly_fatal/game/dungeon/board_widgets.dart';
 import 'package:mostly_fatal/game/dungeon/card_stock.dart';
 import 'package:mostly_fatal/game/dungeon/deck.dart';
+import 'package:mostly_fatal/game/dungeon/flee_chip.dart';
+import 'package:mostly_fatal/game/dungeon/flee_sheet.dart';
 import 'package:mostly_fatal/game/dungeon/run.dart';
 import 'package:mostly_fatal/game/dungeon/table_flights.dart';
 import 'package:mostly_fatal/game/dungeon/session.dart';
@@ -18,6 +21,18 @@ import 'fixtures.dart';
 
 Finder keyed(String name) => find.byKey(ValueKey(name));
 Finder slot(Spot s) => keyed('spot-${s.name}');
+
+ChipPose flyingPose(WidgetTester tester) =>
+    tester.widget<FleeFlight>(find.byType(FleeFlight)).sample();
+
+Offset flyingCentre(WidgetTester tester) =>
+    tester.getTopLeft(keyed('flee-chip')) + flyingPose(tester).centre;
+
+void expectNoFlee() {
+  expect(keyed('flee'), findsNothing);
+  expect(keyed('flee-chip'), findsNothing);
+  expect(find.bySemanticsLabel('Flee'), findsNothing);
+}
 
 void expectPile(WidgetTester tester, int count) {
   final pile = find.byType(DrawPile);
@@ -109,6 +124,7 @@ void main() {
         launchComplete: gate.future,
       );
       expectPile(tester, 44);
+      expectNoFlee();
       expect(keyed('flight-deal-Ogre'), findsNothing);
       await tester.pump(const Duration(seconds: 1));
       expectPile(tester, 44);
@@ -118,12 +134,48 @@ void main() {
       await tester.pump(const Duration(milliseconds: 125));
       expectPile(tester, 42);
       expect(keyed('flight-deal-Ogre'), findsOneWidget);
-      await tester.tap(keyed('flee'));
+      expectNoFlee();
       expect(session.moves, isEmpty);
       await tester.pumpAndSettle();
       expectPile(tester, 40);
+      final initial = session.run;
+      final chip = keyed('flee-chip');
+      final start = tester.getCenter(chip);
+      final diameter = tester.getSize(chip).width;
+      final layout = tester.widget<DrawPile>(find.byType(DrawPile)).layout;
       await tester.tap(keyed('flee'));
       await tester.pump();
+      expect(keyed('flee'), findsNothing);
+      expect(find.bySemanticsLabel('Flee'), findsNothing);
+      expect(flyingCentre(tester), start);
+      await tester.pump(const Duration(milliseconds: FleeToss.flight ~/ 2));
+      final peak = flyingCentre(tester);
+      expect(peak.dy, lessThan(start.dy - diameter * 1.5));
+      expect(peak.dy, lessThan(layout.room.center.dy));
+      expect(peak.dx, greaterThan(start.dx));
+      expect(find.byType(TableFlights), findsNothing);
+      expectPile(tester, 40);
+      await tester.tapAt(start);
+      await tester.tap(slot(Spot.first));
+      await tester.pump(
+        const Duration(milliseconds: FleeToss.flight ~/ 2 + FleeToss.rebound),
+      );
+      final landed = flyingCentre(tester);
+      expect(
+        (landed - layout.room.center).distance,
+        lessThan(layout.deck.width * .25),
+      );
+      expect(landed.dy, greaterThan(peak.dy));
+      expect(keyed('inspected-card'), findsNothing);
+      await tester.pump(const Duration(milliseconds: FleeMotion.pause - 1));
+      expect(flyingCentre(tester), landed);
+      expect(session.run, same(initial));
+      expect(session.moves, isEmpty);
+      expect(find.byType(TableFlights), findsNothing);
+      // The controller completes on the first frame past its duration.
+      await tester.pump(const Duration(milliseconds: 16));
+      expect(session.moves.single.kind, MoveKind.flee);
+      expectNoFlee();
       await tester.pump(const Duration(milliseconds: 400));
       expect(keyed('flight-tuck-Ogre'), findsOneWidget);
       expect(keyed('flight-deal-Orc'), findsNothing);
@@ -153,6 +205,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.byType(TableFlights), findsNothing);
       expectPile(tester, 40);
+      expectNoFlee();
       expect(session.run!.flees, 1);
     },
   );
@@ -308,23 +361,21 @@ void main() {
     tester,
   ) async {
     final game = await mount(tester, const Size(390, 844));
-    const point = Offset(32, 769);
+    final point = tester.getCenter(keyed('flee'));
     final stock = tester.widget<CardStock>(keyed('draw-pile'));
     expect(stock.pose.contains(point), isTrue);
-    await tester.tapAt(point);
-    await tester.pumpAndSettle();
-    expect(game.moves, isEmpty);
-    expect(keyed('inspected-card'), findsNothing);
     for (final source in [Spot.second, Spot.first, Spot.fourth]) {
       final start = tester.getCenter(slot(source));
       await tester.dragFrom(start, point - start);
       await tester.pumpAndSettle();
+      expect(game.run!.flees, 0);
     }
     expect(game.run!.weapon, card('Longsword'));
     expect(game.run!.lastKill, isNull);
     expect(game.run!.hp, 14);
     expect(game.run!.number, 2);
     expectPile(tester, 37);
+    expect(keyed('flee'), findsOneWidget);
   });
 
   testWidgets(
@@ -379,14 +430,17 @@ void main() {
       final before = session.run;
       await drag(tester, Spot.first, Spot.second);
       expect(session.run, same(before));
+      final flee = tester.getCenter(keyed('flee'));
       final held = await lift(tester, Spot.second, Spot.first);
       await tester.tap(slot(Spot.third));
-      await tester.tap(keyed('flee'), warnIfMissed: false);
+      expectNoFlee();
+      await tester.tapAt(flee);
       await tester.pump();
       expect(session.run, same(before));
       await held.cancel();
       await tester.pumpAndSettle();
       expect(session.run, same(before));
+      expect(keyed('flee'), findsOneWidget);
       final dragOff = await lift(tester, Spot.second, Spot.first);
       await dragOff.moveTo(const Offset(-20, 300));
       await dragOff.up();
@@ -418,6 +472,7 @@ void main() {
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 240));
       expect(find.byType(CardDetailsBack), findsOneWidget);
+      expectNoFlee();
       // During a flip only the pile still shows the ornamental print.
       expect(find.byType(PrintedBack), findsOneWidget);
       await tester.pumpAndSettle();
@@ -428,6 +483,7 @@ void main() {
       await tester.drag(keyed('inspected-card'), delta);
       await tester.pumpAndSettle();
       expect(keyed('inspected-card'), findsNothing);
+      expect(keyed('flee'), findsOneWidget);
       expect(session.moves, isEmpty);
       expect(tester.getCenter(slot(Spot.second)), start);
     }
@@ -459,7 +515,55 @@ void main() {
     expect(session.moves, hasLength(3));
   });
 
-  testWidgets('the white menu and trail boots have separate tap targets', (
+  testWidgets(
+    'one painter shows both solid edges and the reverse without rebuilding',
+    (tester) async {
+      final game = await mount(tester, const Size(390, 844));
+      final chip = keyed('flee-chip');
+      final faces = tester.widgetList<CardFace>(find.byType(CardFace)).toList();
+      const quarter = Duration(milliseconds: FleeToss.flight ~/ 4);
+      await tester.tap(keyed('flee'));
+      await tester.pump();
+      final original = tester.widget<CustomPaint>(chip);
+      expect(
+        find.descendant(
+          of: find.byType(FleeFlight),
+          matching: find.byType(RepaintBoundary),
+        ),
+        findsOneWidget,
+      );
+      for (final back in [true, false]) {
+        await tester.pump(quarter);
+        expect(
+          chip,
+          paints
+            ..drawImageRect(source: FleeSheet.contact)
+            ..drawImageRect(source: FleeSheet.diffuse)
+            ..drawImageRect(source: FleeSheet.wall, image: FleeSheet.image),
+        );
+        expect(flyingCentre(tester).isFinite, isTrue);
+        await tester.pump(quarter);
+        expect(
+          chip,
+          paints
+            ..drawImageRect(
+              source: back ? FleeSheet.diffuse : FleeSheet.contact,
+            )
+            ..drawImageRect(
+              source: back ? FleeSheet.back : FleeSheet.front,
+              image: FleeSheet.image,
+            ),
+        );
+        expect(tester.widget<CustomPaint>(chip), same(original));
+        expect(tester.widgetList<CardFace>(find.byType(CardFace)), faces);
+        expect(game.moves, isEmpty);
+      }
+      await tester.pumpAndSettle();
+      expect(game.moves.single.kind, MoveKind.flee);
+    },
+  );
+
+  testWidgets('the menu stays in the header and the chip sits on the pile', (
     tester,
   ) async {
     final session = await mount(tester, const Size(764, 934));
@@ -476,73 +580,359 @@ void main() {
       find.descendant(of: header, matching: find.byType(Image)),
     );
     expect((heart.image as AssetImage).assetName, heartFlagAsset);
-    final prints = keyed('flee-prints');
+    final chip = keyed('flee-chip');
     final flee = keyed('flee');
-    expect(tester.getSize(flee), const Size(76, 68));
-    expect(tester.getSize(prints), const Size(68, 39));
-    expect(tester.getCenter(prints).dx, tester.getCenter(find.text('Flee')).dx);
-    expect(tester.widget<Text>(find.text('Flee')).style!.fontSize, 22);
-    final style = tester.widget<TextButton>(flee).style!;
-    for (final states in [
-      <WidgetState>{},
-      {WidgetState.disabled},
-    ]) {
-      expect(style.backgroundColor!.resolve(states), Colors.transparent);
-      expect(style.side?.resolve(states), isNull);
-    }
+    final stock = tester.widget<CardStock>(keyed('draw-pile'));
+    final centre = tester.getCenter(flee);
+    expect(stock.pose.contains(centre), isTrue);
+    expect(find.bySemanticsLabel('Flee'), findsOneWidget);
+    expect(find.descendant(of: header, matching: flee), findsNothing);
+    final target = tester.getSize(flee);
+    expect(target.width, closeTo(target.height, .01));
+    expect(target.width, inInclusiveRange(94, 108));
+    expect((tester.getCenter(chip) - centre).distance, lessThan(.001));
+    expect(FleeSheet.image, isNotNull);
     expect(
-      tester.getRect(prints).top,
-      greaterThan(tester.getRect(header).bottom),
+      chip,
+      paints
+        ..drawImageRect(source: FleeSheet.contact)
+        ..drawImageRect(source: FleeSheet.front, image: FleeSheet.image),
     );
-    expect(
-      tester.getRect(prints).bottom,
-      lessThan(tester.getRect(find.text('Flee')).top),
-    );
-    await tester.tap(prints);
+    await tester.tapAt(Offset(tester.getCenter(keyed('hp')).dx, 90));
+    await tester.pumpAndSettle();
+    expect(session.moves, isEmpty);
+    await tester.tapAt(centre - Offset(0, target.height * .28));
     await tester.pumpAndSettle();
     expect(session.run!.flees, 1);
-    await tester.tap(find.text('Flee'), warnIfMissed: false);
+    expectNoFlee();
+    await tester.tapAt(centre);
     await tester.pump();
-    expect(find.textContaining('You fled the last room.'), findsOneWidget);
+    expect(find.textContaining('You fled the last room.'), findsNothing);
     expect(session.run!.flees, 1);
   });
 
-  testWidgets('the gap between the boots and Flee works on a short board', (
+  testWidgets('tapping the chip label skips the toss with reduced motion', (
     tester,
   ) async {
     final session = await mount(tester, const Size(844, 390), reduced: true);
     final target = tester.getRect(keyed('flee'));
-    expect(target.size, const Size(64, 56));
-    final boots = tester.getRect(keyed('flee-prints'));
-    final label = tester.getRect(find.text('Flee'));
-    expect(boots.bottom, lessThan(label.top));
-    await tester.tapAt(
-      Offset(target.center.dx, (boots.bottom + label.top) / 2),
-    );
-    await tester.pumpAndSettle();
-    expect(session.run!.flees, 1);
-    expect(tester.getRect(keyed('flee')), target);
-    await tester.tapAt(label.center);
+    expect(target.shortestSide, greaterThanOrEqualTo(48));
+    final label = target.center + Offset(0, target.height * .16);
+    await tester.tapAt(label);
     await tester.pump();
-    expect(find.textContaining('You fled the last room.'), findsOneWidget);
+    expect(session.run!.flees, 1);
+    expect(find.byType(FleeFlight), findsNothing);
+    expect(find.byType(TableFlights), findsNothing);
+    expectNoFlee();
+    await tester.tapAt(label);
+    await tester.pump();
+    expect(find.textContaining('You fled the last room.'), findsNothing);
     expect(session.run!.flees, 1);
   });
 
-  testWidgets('flee moves all cards, disabled twice in a row and mid-room', (
+  testWidgets(
+    'the toss lands between the cards after rotation and commits once',
+    (tester) async {
+      final session = await mount(tester, const Size(390, 844));
+      await tester.tap(keyed('flee'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 150));
+      tester.view.physicalSize = const Size(844, 390);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 500));
+      expect(session.moves, isEmpty);
+      final layout = tester.widget<DrawPile>(find.byType(DrawPile)).layout;
+      final chip = flyingCentre(tester);
+      expect(
+        (chip - layout.room.center).distance,
+        lessThan(layout.deck.width * .25),
+      );
+      await tester.pumpAndSettle();
+      expect(session.moves.single.kind, MoveKind.flee);
+      expectNoFlee();
+    },
+  );
+
+  for (final kind in [PointerDeviceKind.touch, PointerDeviceKind.mouse]) {
+    testWidgets('a $kind flick carries past release without a high bounce', (
+      tester,
+    ) async {
+      final game = await mount(tester, const Size(390, 844));
+      final start = tester.getCenter(keyed('flee'));
+      final chip = keyed('flee-chip');
+      final diameter = tester.getSize(chip).width;
+      final grip = start + const Offset(7, 8);
+      final pointer = await tester.startGesture(grip, kind: kind);
+      await pointer.moveBy(
+        const Offset(27, -36),
+        timeStamp: const Duration(milliseconds: 30),
+      );
+      await tester.pump();
+      await pointer.moveBy(
+        const Offset(27, -36),
+        timeStamp: const Duration(milliseconds: 60),
+      );
+      await tester.pump();
+      final release = start + const Offset(54, -72);
+      final held = flyingCentre(tester);
+      expect(held.dx, closeTo(release.dx, .01));
+      expect(
+        held.dy,
+        inInclusiveRange(release.dy - diameter * .12, release.dy),
+      );
+      expect(find.byType(FleeFlight), findsOneWidget);
+      expect(keyed('flee'), findsNothing);
+      expect(game.moves, isEmpty);
+      await pointer.up(timeStamp: const Duration(milliseconds: 63));
+      await tester.pump();
+      expect((flyingCentre(tester) - held).distance, lessThan(.01));
+      await tester.pump(const Duration(milliseconds: 32));
+      final early = flyingCentre(tester);
+      expect(early.dx, greaterThan(release.dx + 8));
+      expect(early.dy, lessThan(held.dy));
+      expect(flyingPose(tester).height, greaterThan(diameter * .25));
+      expect(flyingPose(tester).axis, closeTo(math.atan2(3, 4), .02));
+      await tester.tapAt(start);
+      await tester.tap(slot(Spot.fourth));
+      await tester.pump(Duration(milliseconds: FleeFlick.flightFor(1) - 32));
+      expect(flyingPose(tester).flip, closeTo(2 * math.pi, .00001));
+      final impact = flyingCentre(tester);
+      expect(impact.dx, greaterThan(early.dx));
+      await tester.pump(const Duration(milliseconds: FleeFlick.settle));
+      final resting = flyingCentre(tester);
+      expect(resting.dx, greaterThan(impact.dx));
+      expect(resting.dy, lessThan(early.dy));
+      expect(
+        (resting - release).direction,
+        closeTo(const Offset(3, -4).direction, .02),
+      );
+      expect(keyed('inspected-card'), findsNothing);
+      expect(game.moves, isEmpty);
+      expectPile(tester, 40);
+      await tester.pumpAndSettle();
+      expect(game.moves.single.kind, MoveKind.flee);
+      expect(game.run!.cards.first, card('Orc'));
+      expectNoFlee();
+    });
+  }
+
+  testWidgets('a curved flick turns with the last part of the swipe', (
+    tester,
+  ) async {
+    final game = await mount(tester, const Size(390, 844));
+    final start = tester.getCenter(keyed('flee'));
+    final p = await tester.startGesture(start);
+    await p.moveBy(
+      const Offset(0, -200),
+      timeStamp: const Duration(milliseconds: 140),
+    );
+    await p.moveBy(
+      const Offset(130, 0),
+      timeStamp: const Duration(milliseconds: 240),
+    );
+    await tester.pump();
+    final held = flyingCentre(tester);
+    await p.up(timeStamp: const Duration(milliseconds: 243));
+    await tester.pump();
+    expect((flyingCentre(tester) - held).distance, lessThan(.01));
+    await tester.pump(const Duration(milliseconds: 120));
+    final airborne = flyingPose(tester);
+    expect(airborne.axis, closeTo(math.pi / 2, .08));
+    expect(airborne.ground.dx, greaterThan(held.dx));
+    expect(airborne.centre.dy, lessThan(held.dy - 30));
+    expect(airborne.drift, greaterThan(0));
+    expect(game.moves, isEmpty);
+    await tester.pumpAndSettle();
+    expect(game.moves.single.kind, MoveKind.flee);
+  });
+
+  testWidgets('a medium flick shows two turns without rebuilding the cards', (
+    tester,
+  ) async {
+    final game = await mount(tester, const Size(764, 934));
+    final faces = tester.widgetList<CardFace>(find.byType(CardFace)).toList();
+    expect(faces, hasLength(4));
+    final layout = tester.widget<DrawPile>(find.byType(DrawPile)).layout;
+    final start = tester.getCenter(keyed('flee'));
+    final p = await tester.startGesture(start);
+    await p.moveTo(
+      Offset.lerp(start, layout.room.center, .6)!,
+      timeStamp: const Duration(milliseconds: 135),
+    );
+    await tester.pump();
+    expect(flyingPose(tester).flip, 0);
+    expect(tester.widgetList<CardFace>(find.byType(CardFace)), faces);
+    await p.up(timeStamp: const Duration(milliseconds: 140));
+    await tester.pump();
+    final halfTurn = Duration(microseconds: FleeFlick.flightFor(2) * 1000 ~/ 4);
+    for (final back in [true, false, true, false]) {
+      await tester.pump(halfTurn);
+      expect(flyingPose(tester).reverse, back);
+      expect(tester.widgetList<CardFace>(find.byType(CardFace)), faces);
+      expect(game.moves, isEmpty);
+      expect(find.byType(TableFlights), findsNothing);
+    }
+    expect(flyingPose(tester).flip, closeTo(4 * math.pi, .00001));
+    await tester.pumpAndSettle();
+    expect(game.moves.single.kind, MoveKind.flee);
+  });
+
+  testWidgets('dragging over a card and pausing drops the chip right there', (
+    tester,
+  ) async {
+    final game = await mount(tester, const Size(390, 844));
+    final target = tester.getCenter(slot(Spot.second));
+    final pointer = await tester.startGesture(tester.getCenter(keyed('flee')));
+    await pointer.moveTo(target, timeStamp: const Duration(milliseconds: 120));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+    await tester.tap(slot(Spot.first));
+    expect(game.moves, isEmpty);
+    expect(keyed('inspected-card'), findsNothing);
+    await pointer.up(timeStamp: const Duration(milliseconds: 420));
+    await tester.pump();
+    await tester.pump(
+      Duration(milliseconds: FleeFlick.flightFor(3) + FleeFlick.settle),
+    );
+    expect(flyingPose(tester).flip, closeTo(6 * math.pi, .00001));
+    expect((flyingCentre(tester) - target).distance, lessThan(.01));
+    await tester.pump(const Duration(milliseconds: FleeMotion.pause - 1));
+    expect((flyingCentre(tester) - target).distance, lessThan(.01));
+    expect(game.moves, isEmpty);
+    await tester.pumpAndSettle();
+    expect(game.moves.single.kind, MoveKind.flee);
+    expect(game.run!.weapon, isNull);
+  });
+
+  testWidgets(
+    'cancelling a chip drag restores the button without spending a move',
+    (tester) async {
+      final game = await mount(tester, const Size(390, 844));
+      final start = tester.getCenter(keyed('flee'));
+      for (final keyboard in [false, true]) {
+        final pointer = await tester.startGesture(start);
+        await pointer.moveTo(tester.getCenter(slot(Spot.first)));
+        await tester.pump();
+        expect(find.byType(FleeFlight), findsOneWidget);
+        if (keyboard) {
+          await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+          await tester.pump();
+          await pointer.up();
+        } else {
+          await pointer.cancel();
+        }
+        await tester.pumpAndSettle();
+        expect(game.moves, isEmpty);
+        expect(tester.getCenter(keyed('flee')), start);
+        expect(find.byType(FleeFlight), findsNothing);
+      }
+      await tester.tap(keyed('flee'));
+      await tester.pumpAndSettle();
+      expect(game.moves.single.kind, MoveKind.flee);
+    },
+  );
+
+  testWidgets(
+    'Escape cancels a press before it moves, then a small wobble still taps',
+    (tester) async {
+      final game = await mount(tester, const Size(390, 844));
+      final start = tester.getCenter(keyed('flee'));
+      final cancelled = await tester.startGesture(
+        start,
+        kind: PointerDeviceKind.mouse,
+      );
+      await tester.pump();
+      await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+      await tester.pump();
+      await cancelled.up();
+      await tester.pumpAndSettle();
+      expect(game.moves, isEmpty);
+
+      final tap = await tester.startGesture(
+        start,
+        kind: PointerDeviceKind.mouse,
+      );
+      await tap.moveBy(const Offset(4, -3));
+      await tap.up();
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 335));
+      expect(flyingCentre(tester).dy, lessThan(330));
+      expect(game.moves, isEmpty);
+      await tester.pumpAndSettle();
+      expect(game.moves.single.kind, MoveKind.flee);
+    },
+  );
+
+  testWidgets('keyboard focus can still toss the chip once', (tester) async {
+    final game = await mount(tester, const Size(390, 844));
+    await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+    await tester.pump();
+    await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+    await tester.pump();
+    expect(find.byType(FleeFlight), findsOneWidget);
+    expect(game.moves, isEmpty);
+    await tester.pumpAndSettle();
+    expect(game.moves.single.kind, MoveKind.flee);
+  });
+
+  testWidgets('reduced motion keeps dragging but skips the slide and pause', (
+    tester,
+  ) async {
+    final game = await mount(tester, const Size(667, 375), reduced: true);
+    final pointer = await tester.startGesture(tester.getCenter(keyed('flee')));
+    await pointer.moveBy(const Offset(100, -30));
+    await tester.pump();
+    expect(game.moves, isEmpty);
+    await pointer.up();
+    await tester.pump();
+    expect(game.moves.single.kind, MoveKind.flee);
+    expect(find.byType(FleeFlight), findsNothing);
+    expect(find.byType(TableFlights), findsNothing);
+    expectNoFlee();
+  });
+
+  testWidgets('a pending throw cannot affect a new run', (tester) async {
+    final session = await mount(tester, const Size(390, 844));
+    await tester.tap(keyed('flee'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 250));
+    expect(find.byType(FleeFlight), findsOneWidget);
+    session.start();
+    await tester.pumpAndSettle();
+    expect(session.moves, isEmpty);
+    expect(session.run!.flees, 0);
+    expect(keyed('flee'), findsOneWidget);
+  });
+
+  testWidgets('Flee disappears after a play and after fleeing for one room', (
     tester,
   ) async {
     final session = await mount(tester, const Size(360, 640));
-    await tester.tap(keyed('flee'));
-    await tester.pumpAndSettle();
-    expect(session.run!.flees, 1);
-    final state = session.run;
-    await tester.tap(keyed('flee'), warnIfMissed: false);
-    await tester.pumpAndSettle();
-    expect(session.run, same(state));
-    await drag(tester, Spot.first, Spot.bottom);
-    await tester.tap(keyed('flee'), warnIfMissed: false);
+    final first = tester.getCenter(keyed('flee'));
+    await drag(tester, Spot.second, Spot.bottom);
+    expectNoFlee();
+    await tester.tapAt(first);
     await tester.pumpAndSettle();
     expect(session.run!.played, 1);
+    expect(session.run!.flees, 0);
+    await drag(tester, Spot.weapon, Spot.first);
+    await drag(tester, Spot.weapon, Spot.third);
+    expect(session.run!.number, 2);
+    final target = tester.getCenter(keyed('flee'));
+    tester.semantics.tap(find.semantics.byLabel('Flee'));
+    await tester.pumpAndSettle();
+    expect(session.run!.flees, 1);
+    expectNoFlee();
+    final state = session.run;
+    await tester.tapAt(target);
+    await tester.pumpAndSettle();
+    expect(session.run, same(state));
+    for (final source in [Spot.first, Spot.second, Spot.third]) {
+      expectNoFlee();
+      await drag(tester, source, Spot.bottom);
+    }
+    expect(session.run!.number, 3);
+    expect(keyed('flee'), findsOneWidget);
     expect(session.run!.flees, 1);
   });
 
@@ -584,6 +974,13 @@ void main() {
         expect(run.finished, isFalse, reason: 'stopped at $i');
         expect(run.resolved, i);
         expectPile(tester, run.draw.length);
+        if (run.played == 0 && !run.isFinalRoom) {
+          expect(keyed('flee'), findsOneWidget);
+          final stock = tester.widget<CardStock>(keyed('draw-pile'));
+          expect(stock.pose.contains(tester.getCenter(keyed('flee'))), isTrue);
+        } else {
+          expectNoFlee();
+        }
         final source = Spot
             .values[!bonus && i == 42 ? 1 : run.slots.indexOf(run.cards.first)];
         final c = source.card(run)!;
@@ -596,9 +993,6 @@ void main() {
           expect(find.text('Last room'), findsOneWidget);
           expect(run.draw, isEmpty);
           expect(find.text('0/2 played'), findsOneWidget);
-          await tester.tap(keyed('flee'), warnIfMissed: false);
-          await tester.pump();
-          expect(session.run, same(run));
         }
         switch (c.kind) {
           case Encounter.weapon:

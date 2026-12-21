@@ -1,4 +1,3 @@
-import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/services.dart' show LogicalKeyboardKey;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -55,10 +54,7 @@ Future<ShellGame> boot(WidgetTester tester, DungeonSession session) async {
   );
   await settle(tester);
   expect(ready, isTrue);
-  if (kIsWeb) {
-    await tester.tapAt(const Offset(4, 120));
-    await settle(tester);
-  }
+  expect(find.byType(Modal), findsNothing);
   return game;
 }
 
@@ -113,7 +109,6 @@ void main() {
       Future<void> openAdmin() async {
         await press(tester, key('game-menu'));
         await press(tester, find.text('Admin Settings'));
-        if (kIsWeb) await press(tester, find.text('Config'));
         expect(find.text('Board floor'), findsOneWidget);
         expect(find.text('Dungeon stone'), findsOneWidget);
         expect(find.text('Walnut table'), findsOneWidget);
@@ -197,7 +192,111 @@ void main() {
     },
   );
 
-  testWidgets('start, play, quit, cold resume, keep or replace a live run', (
+  testWidgets('a paused toss leaves the checkpoint alone until a fresh tap', (
+    tester,
+  ) async {
+    final session = DungeonSession(deal: firstRoom);
+    final prefs = await SharedPreferences.getInstance();
+    await boot(tester, session);
+    await press(tester, find.text('Start New Run'));
+    await session.saved;
+    final original = prefs.getString(DungeonSession.storageKey);
+    await tester.tap(key('flee'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 200));
+    await press(tester, key('game-menu'));
+    expect(find.text('Game Menu'), findsOneWidget);
+    expect(session.moves, isEmpty);
+    expect(prefs.getString(DungeonSession.storageKey), original);
+    await press(tester, find.text('Resume'));
+    await tester.tap(key('flee'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 650));
+    expect(session.moves, isEmpty);
+    expect(prefs.getString(DungeonSession.storageKey), original);
+    await tester.pump(const Duration(milliseconds: 100));
+    await session.saved;
+    final saved = RunCheckpoint.decode(
+      prefs.getString(DungeonSession.storageKey)!,
+    )!;
+    expect(saved.position.flees, 1);
+    expect(saved.moves, hasLength(1));
+    expect(saved.position.cards.first, card('Orc'));
+    await settle(tester);
+    await settle(tester);
+    expect(key('flee'), findsNothing);
+  });
+
+  testWidgets(
+    'interrupting a flick preserves the room and a retry saves only one flee',
+    (tester) async {
+      final session = DungeonSession(deal: firstRoom);
+      final prefs = await SharedPreferences.getInstance();
+      await boot(tester, session);
+      await press(tester, find.text('Start New Run'));
+      await session.saved;
+      final original = prefs.getString(DungeonSession.storageKey);
+
+      Future<void> flick() async {
+        final gesture = await tester.startGesture(
+          tester.getCenter(key('flee')),
+        );
+        await gesture.moveBy(
+          const Offset(85, -94),
+          timeStamp: const Duration(milliseconds: 80),
+        );
+        await tester.pump();
+        await gesture.up(timeStamp: const Duration(milliseconds: 84));
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 105));
+        expect(session.moves, isEmpty);
+        expect(prefs.getString(DungeonSession.storageKey), original);
+      }
+
+      await flick();
+      await press(tester, key('game-menu'));
+      expect(session.moves, isEmpty);
+      expect(prefs.getString(DungeonSession.storageKey), original);
+      await press(tester, find.text('Resume'));
+      await flick();
+      await settle(tester);
+      await session.saved;
+      final saved = RunCheckpoint.decode(
+        prefs.getString(DungeonSession.storageKey)!,
+      )!;
+      expect(saved.moves, hasLength(1));
+      expect(saved.position.flees, 1);
+      expect(saved.position.cards.first, card('Orc'));
+      await settle(tester);
+      expect(key('flee'), findsNothing);
+    },
+  );
+
+  testWidgets('Start New Run immediately replaces an unfinished save', (
+    tester,
+  ) async {
+    final prefs = await SharedPreferences.getInstance();
+    final original = RunCheckpoint(firstRoom()).encode();
+    await prefs.setString(DungeonSession.storageKey, original);
+    final session = DungeonSession(deal: winningDeal);
+    await boot(tester, session);
+    expect(session.canContinue, isTrue);
+    expect(session.run!.cards.first, card('Ogre'));
+    expect(find.text('Room 1 · 20 HP'), findsNothing);
+    expect(prefs.getString(DungeonSession.storageKey), original);
+
+    await press(tester, find.text('Start New Run'));
+    expect(find.byType(Modal), findsNothing);
+    expect(find.byType(DungeonBoard), findsOneWidget);
+    expect(session.run!.cards.first, card('Dagger'));
+    await session.saved;
+    expect(
+      prefs.getString(DungeonSession.storageKey),
+      RunCheckpoint(winningDeal()).encode(),
+    );
+  });
+
+  testWidgets('start, play, quit, cold resume and restart in one tap', (
     tester,
   ) async {
     tester.view.physicalSize = const Size(390, 844);
@@ -217,15 +316,8 @@ void main() {
     expectCarvedPanel('How to play');
     await press(tester, find.text('Close'));
     await press(tester, find.text('Quit to Menu'));
-    expect(find.text('Room 1 · 18 HP'), findsOneWidget);
-    await press(tester, find.text('Start New Run'));
-    expectCarvedPanel('Start a new run?');
-    await tester.tapAt(const Offset(4, 12));
-    await settle(tester);
-    expect(session.run!.played, 2);
-    expect(find.text('Start a new run?'), findsNothing);
-    await press(tester, find.text('Start New Run'));
-    await press(tester, find.text('Keep current run'));
+    expect(find.bySemanticsLabel('Continue'), findsOneWidget);
+    expect(find.text('Room 1 · 18 HP'), findsNothing);
     expect(session.run!.played, 2);
     await tester.pumpWidget(const SizedBox.shrink());
     await session.saved;
@@ -234,21 +326,18 @@ void main() {
     final resumed = DungeonSession(deal: winningDeal);
     final reopened = await boot(tester, resumed);
     expect(reopened.gameMode, GameMode.mainMenu);
-    expect(find.text('Room 1 · 18 HP'), findsOneWidget);
+    expect(find.bySemanticsLabel('Continue'), findsOneWidget);
     await press(tester, find.text('Continue'));
     expect(find.text('2/3 played'), findsOneWidget);
+    expect(resumed.run!.hp, 18);
     expect(resumed.run!.lastKill, card('Ogre'));
     await drop(tester, 'weapon', 'third');
     expect(resumed.run!.cards.first, card('Apple'));
     expect(resumed.run!.number, 2);
     await press(tester, key('game-menu'));
     await press(tester, find.text('Restart Run'));
-    await press(tester, find.text('Keep current run'));
-    await press(tester, find.text('Resume'));
-    expect(resumed.run!.number, 2);
-    await press(tester, key('game-menu'));
-    await press(tester, find.text('Restart Run'));
-    await press(tester, find.text('Start new run'));
+    expect(find.byType(Modal), findsNothing);
+    expect(resumed.moves, isEmpty);
     expect(resumed.run!.hp, 20);
     expect(resumed.run!.number, 1);
     expect(resumed.run!.weapon, isNull);
@@ -420,7 +509,7 @@ void main() {
     await drop(tester, 'second', 'first');
     await press(tester, key('game-menu'));
     await press(tester, find.text('Quit to Menu'));
-    expect(find.text('Room 1 · 18 HP · Unsaved'), findsOneWidget);
+    expect(find.bySemanticsLabel('Continue, Unsaved'), findsOneWidget);
     await press(tester, find.text('Continue'));
     expect(session.run!.played, 2);
     expect(session.run!.hp, 18);

@@ -116,30 +116,11 @@ class BoardLayout {
       height: rowHeight,
     );
     healthWidth = math.min(118, header.width * .32);
-    final fleeHeight = short ? 56.0 : 68.0;
-    flee = Rect.fromCenter(
-      center: Offset(
-        header.left + healthWidth / 2,
-        header.bottom + 2 + fleeHeight / 2,
-      ),
-      width: short ? 64 : 76,
-      height: fleeHeight,
-    );
 
     final statusHeight = short ? 29.0 : 45.0;
     final gap = short ? 6.0 : 13.0;
-    // Fit the cards beside Flee or below it, whichever keeps them larger.
-    // Use the same choice for the last pair so the deck never jumps.
-    final besideWidth = math.max(1.0, 2 * (cx - flee.right - 10));
-    final beside = _RoomGrid(
-      besideWidth,
-      cx,
-      header.bottom + gap,
-      h - statusHeight,
-    );
-    final below = _RoomGrid(width, cx, flee.bottom + gap, h - statusHeight);
-    final grid = beside.cardW > below.cardW ? beside : below;
-    final room = run.isFinalRoom ? grid.pair : grid.full;
+    final grid = _RoomGrid(width, cx, header.bottom + gap, h - statusHeight);
+    room = run.isFinalRoom ? grid.pair : grid.full;
     final perRow = run.isFinalRoom ? 2 : grid.columns;
     final cw = run.isFinalRoom ? grid.pairWidth : grid.cardW;
     final cardW = grid.cardW;
@@ -160,9 +141,32 @@ class BoardLayout {
     final pan = math.min(cardW * .07, short ? 6.0 : 12.0);
     final angle = placement.deckAngle;
     final rise = bottomH - cardW * .96 + pan;
-    final right = (cardW * .5 - rise * math.sin(angle)) / math.cos(angle);
-    final deckX = math.min(cardW * .40, cx - handW * .5 - right);
+    double rightAt(double dy) =>
+        (cardW * .5 - dy * math.sin(angle)) / math.cos(angle);
+    final right = rightAt(rise);
+    // Expose a little more of the card beside a landscape camera cutout.
+    // Even the last card must still bleed off the left edge.
+    final inset = math.min(safe.left, cardW * .06);
+    final deckX = math.min(cardW * .40 + inset, cx - handW * .5 - right);
     deck = CardPose(Offset(deckX, h - rise), cardW, angle: angle, turn: 1);
+
+    // Centre the chip on the exposed part of the top card, which moves
+    // down and right as the deck thins. Keep the tap clear of screen insets.
+    final top = deckTop(run.draw.length);
+    final safeBottom = h - safe.bottom;
+    final exposedH = math.max(48.0, safeBottom - top.rect.top);
+    final y = safeBottom - exposedH / 2;
+    final exposedW = math.max(
+      48.0,
+      top.centre.dx + rightAt(y - top.centre.dy) - safe.left,
+    );
+    // The chip spans about two thirds of the exposed card. Keep the touch
+    // target usable even when the corner is tight in landscape.
+    chipDiameter = (math.min(exposedW, exposedH) * .70).clamp(36.0, 136.0);
+    flee = Rect.fromCircle(
+      center: Offset(safe.left + exposedW / 2, y),
+      radius: math.max(24, chipDiameter / 2),
+    );
 
     // On narrow boards leave space for the weapon's tilt at the bottom edge.
     final handX = math.max(cx, deckX + right + handW * .58);
@@ -211,8 +215,24 @@ class BoardLayout {
   final EdgeInsets safe;
   final poses = <Spot, CardPose>{};
   late final CardPose deck;
-  late final double healthWidth;
-  late final Rect header, flee, bottom, status, limit, invitation;
+  late final double healthWidth, chipDiameter;
+  late final Rect header, room, flee, bottom, status, limit, invitation;
+
+  // Limit the centre of a loose chip, leaving the menu and phone insets clear.
+  late final Rect chipBounds = Rect.fromLTRB(
+    safe.left,
+    header.bottom + chipDiameter * .11,
+    size.width - safe.right,
+    size.height - safe.bottom,
+  ).deflate(chipDiameter * .52);
+
+  Offset constrainChip(Offset centre) {
+    final bounds = chipBounds;
+    return Offset(
+      centre.dx.clamp(bounds.left, bounds.right),
+      centre.dy.clamp(bounds.top, bounds.bottom),
+    );
+  }
 
   // Paper projects down and to the right in the deck's local coordinates.
   // The painted edges and the origin of each deal use the same spacing.

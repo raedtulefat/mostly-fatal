@@ -11,6 +11,7 @@ import 'board_layout.dart';
 import 'board_widgets.dart';
 import 'card_motion.dart';
 import 'card_stock.dart';
+import 'flee_chip.dart';
 import 'run.dart';
 import 'session.dart';
 import 'table_flights.dart';
@@ -49,6 +50,34 @@ class _Drag {
   Offset get delta => point - start;
 }
 
+/// Only the target and the overlay change when the chip leaves the deck.
+/// The board clock and cursor then drive the painter directly.
+class _ChipControl extends ChangeNotifier {
+  FleeDrag? grip;
+  FleeMotion? toss;
+
+  bool get busy => grip != null || toss != null;
+
+  void track(Offset point, Duration time) {
+    final drag = grip!;
+    final held = drag.lifted;
+    drag.track(point, time);
+    if (!held && drag.lifted) notifyListeners();
+  }
+
+  void launch(FleeMotion motion) {
+    toss = motion;
+    notifyListeners();
+  }
+
+  void clear() {
+    final visible = grip?.lifted == true || toss != null;
+    grip = null;
+    toss = null;
+    if (visible) notifyListeners();
+  }
+}
+
 class _DungeonBoardState extends State<DungeonBoard>
     with SingleTickerProviderStateMixin, WidgetsBindingObserver {
   final _surface = GlobalKey();
@@ -56,7 +85,12 @@ class _DungeonBoardState extends State<DungeonBoard>
   late final AnimationController _clock = AnimationController(vsync: this)
     ..addStatusListener((status) {
       if (status == AnimationStatus.completed && mounted) {
-        setState(() => _motion = null);
+        final toss = _chip.toss;
+        if (toss != null) {
+          _finishToss(toss);
+        } else {
+          setState(() => _motion = null);
+        }
       }
     });
   late Placement _placement;
@@ -64,6 +98,7 @@ class _DungeonBoardState extends State<DungeonBoard>
   DungeonRun? _observed;
   DungeonRun? _prior;
   TableMotion? _motion;
+  final _chip = _ChipControl();
   _Drag? _drag;
   Spot? _inspecting, _focused;
   String? _notice;
@@ -71,7 +106,7 @@ class _DungeonBoardState extends State<DungeonBoard>
   bool _opening = false;
   Future<void>? _ready;
 
-  bool get _busy => widget.suspended || _motion?.dealing == true;
+  bool get _busy => widget.suspended || _chip.busy || _motion?.dealing == true;
   bool get _reduced => MediaQuery.disableAnimationsOf(context);
 
   @override
@@ -92,6 +127,7 @@ class _DungeonBoardState extends State<DungeonBoard>
 
   void _resetInput() {
     _drag = null;
+    _chip.clear();
     _inspecting = null;
     _motion = null;
     _clock.stop();
@@ -110,6 +146,7 @@ class _DungeonBoardState extends State<DungeonBoard>
     WidgetsBinding.instance.removeObserver(this);
     HardwareKeyboard.instance.removeHandler(_key);
     _noticeTimer?.cancel();
+    _chip.dispose();
     _cursor.dispose();
     _clock.dispose();
     super.dispose();
@@ -129,7 +166,9 @@ class _DungeonBoardState extends State<DungeonBoard>
   }
 
   void _cancel() {
-    if (mounted && _drag != null) setState(() => _drag = null);
+    if (!mounted) return;
+    if (_chip.grip != null) _chip.clear();
+    if (_drag != null) setState(() => _drag = null);
   }
 
   void _animate(TableMotion motion, DungeonRun before, {bool opening = false}) {
@@ -156,16 +195,15 @@ class _DungeonBoardState extends State<DungeonBoard>
   }
 
   bool _key(KeyEvent event) {
-    if (event is! KeyDownEvent ||
-        _busy ||
-        ModalRoute.of(context)?.isCurrent == false)
+    if (event is! KeyDownEvent || ModalRoute.of(context)?.isCurrent == false)
       return false;
     final key = event.logicalKey;
-    if (_drag != null) {
+    if (_drag != null || _chip.grip != null) {
       if (key != LogicalKeyboardKey.escape) return false;
       _cancel();
       return true;
     }
+    if (_busy) return false;
     final spot = _inspecting;
     final run = widget.session.run;
     if (spot == null || run == null || run.finished) return false;
@@ -341,6 +379,72 @@ class _DungeonBoardState extends State<DungeonBoard>
         source: spot,
         release: from ?? _layout.inspection(spot),
       );
+  }
+
+  bool _canFlee(DungeonRun run) =>
+      !_busy &&
+      _motion == null &&
+      _drag == null &&
+      _inspecting == null &&
+      identical(run, widget.session.run) &&
+      run.blocked(const Move.flee()) == null;
+
+  void _moveChip(PointerEvent e) {
+    final grip = _chip.grip;
+    if (grip == null || grip.pointer != e.pointer) return;
+    final point = _point(e);
+    _chip.track(point, e.timeStamp);
+    if (!grip.lifted) return;
+    _cursor.value = point;
+    if (_notice != null) _clearNotice();
+  }
+
+  void _releaseChip(PointerUpEvent e) {
+    final grip = _chip.grip;
+    if (grip == null || grip.pointer != e.pointer) return;
+    _moveChip(e);
+    _chip.grip = null;
+    _flee(
+      grip.run,
+      grip.lifted
+          ? FleeFlick(_layout, grip.centre(_layout), grip.velocity)
+          : null,
+    );
+  }
+
+  Widget _chipTarget(DungeonRun run) => Listener(
+    behavior: HitTestBehavior.opaque,
+    onPointerDown: (e) {
+      if (e.buttons == 1 && _canFlee(run)) {
+        _chip.grip = FleeDrag(e.pointer, run, _point(e), e.timeStamp);
+      }
+    },
+    onPointerMove: _moveChip,
+    onPointerUp: _releaseChip,
+    onPointerCancel: (e) {
+      if (_chip.grip?.pointer == e.pointer) _cancel();
+    },
+    child: _chip.grip?.lifted == true
+        ? const SizedBox.expand()
+        : FleeButton(diameter: _layout.chipDiameter, onFlee: () => _flee(run)),
+  );
+
+  void _flee(DungeonRun run, [FleeFlick? flick]) {
+    if (!_canFlee(run)) return;
+    if (_reduced) return _commit(run, const Move.flee());
+    _clearNotice();
+    final motion = flick ?? FleeToss(_layout);
+    _chip.launch(motion);
+    _clock
+      ..duration = motion.duration
+      ..forward(from: 0);
+  }
+
+  void _finishToss(FleeMotion toss) {
+    if (!mounted || !identical(toss, _chip.toss)) return;
+    _chip.clear();
+    // Only now can the checkpoint change and the first card turn over.
+    if (_canFlee(toss.run)) _commit(toss.run, const Move.flee());
   }
 
   void _commit(DungeonRun run, Move move, {Spot? source, CardPose? release}) {
@@ -632,12 +736,18 @@ class _DungeonBoardState extends State<DungeonBoard>
         _animate(TableMotion.opening(_layout), run, opening: true);
       }
     } else if (_layout.size != size || _layout.safe != safe) {
-      _resetInput();
+      // A released chip can follow the new layout. A held pointer cannot.
+      if (_chip.toss == null) _resetInput();
       _layout = BoardLayout(size, run, _placement, safe);
     }
     if (_reduced && _motion != null) {
       _clock.stop();
       _motion = null;
+    }
+    final toss = _chip.toss;
+    if (_reduced && toss != null && _clock.isAnimating) {
+      _clock.stop();
+      WidgetsBinding.instance.addPostFrameCallback((_) => _finishToss(toss));
     }
     final layout = _layout;
     final drag = _drag;
@@ -681,35 +791,6 @@ class _DungeonBoardState extends State<DungeonBoard>
             child: Stack(
               fit: StackFit.expand,
               children: [
-                IgnorePointer(
-                  ignoring: drag != null,
-                  child: FocusTraversalGroup(
-                    // Keep keyboard access in the same order as before:
-                    // Flee, menu, then the cards.
-                    policy: WidgetOrderTraversalPolicy(),
-                    child: Stack(
-                      children: [
-                        Positioned.fromRect(
-                          rect: layout.flee,
-                          child: FleeButton(
-                            run: run,
-                            onFlee: () => _commit(run, const Move.flee()),
-                            onBlocked: _say,
-                          ),
-                        ),
-                        Positioned.fromRect(
-                          rect: layout.header,
-                          child: BoardHeader(
-                            run: run,
-                            healthWidth: layout.healthWidth,
-                            practice: widget.practiceHint != null,
-                            onMenu: widget.onMenu,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
                 Positioned.fromRect(
                   rect: layout.bottom,
                   child: IgnorePointer(
@@ -732,6 +813,35 @@ class _DungeonBoardState extends State<DungeonBoard>
                 ),
                 if (motion == null)
                   DrawPile(layout: layout, count: run.draw.length),
+                IgnorePointer(
+                  ignoring: drag != null,
+                  child: FocusTraversalGroup(
+                    policy: WidgetOrderTraversalPolicy(),
+                    child: Stack(
+                      children: [
+                        Positioned.fromRect(
+                          rect: layout.flee,
+                          child: ListenableBuilder(
+                            listenable: _chip,
+                            builder: (_, _) =>
+                                _canFlee(run) || _chip.grip != null
+                                ? _chipTarget(run)
+                                : const SizedBox.shrink(),
+                          ),
+                        ),
+                        Positioned.fromRect(
+                          rect: layout.header,
+                          child: BoardHeader(
+                            run: run,
+                            healthWidth: layout.healthWidth,
+                            practice: widget.practiceHint != null,
+                            onMenu: widget.onMenu,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
                 if (motion?.dealing != true &&
                     motion?.hidden.contains(Spot.weapon) != true &&
                     !bottomActive)
@@ -756,11 +866,35 @@ class _DungeonBoardState extends State<DungeonBoard>
           ),
         if (inspecting != null && motion == null) _detail(run, inspecting),
         if (inspecting == null && drag != null && drag.lifted) _held(drag),
-        if (showHelp)
-          Positioned.fromRect(
-            rect: inspecting == null ? layout.status : layout.header,
-            child: _status(run),
-          ),
+        ListenableBuilder(
+          listenable: _chip,
+          builder: (_, _) {
+            final grip = _chip.grip;
+            final flight = _chip.toss;
+            if (grip != null && grip.lifted) {
+              return FleeFlight(
+                layout: layout,
+                animation: _cursor,
+                sample: () => FleeFlick.held(layout, grip.centre(layout)),
+              );
+            }
+            if (flight != null) {
+              return FleeFlight(
+                layout: layout,
+                animation: _clock,
+                sample: () => flight.at(
+                  layout,
+                  _clock.value * flight.duration.inMilliseconds,
+                ),
+              );
+            }
+            if (!showHelp) return const SizedBox.shrink();
+            return Positioned.fromRect(
+              rect: inspecting == null ? layout.status : layout.header,
+              child: _status(run),
+            );
+          },
+        ),
       ],
     );
   }

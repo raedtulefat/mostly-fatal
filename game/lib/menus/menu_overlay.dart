@@ -18,11 +18,11 @@ import 'package:mostly_fatal/ui/modal.dart';
 import 'package:mostly_fatal/ui/pixel/pixel_border_button.dart';
 
 const String _kTestHubFocusText =
-    'Check the corners on all three card types. Both flags should meet '
-    'the top border. Follow both gold lines round the deck.';
+    'Flick the Flee chip sideways, upwards and diagonally. Try a curved '
+    'swipe. The chip should turn in the direction you let go.';
 const String _kQaPromptFallbackText =
-    'Tap a card. The details should fill it to the edges. Swipe it back '
-    'and check the corners as it turns.';
+    'Watch the chip rise above its shadow and settle face up. Try short, '
+    'medium and long flicks for one, two and three turns.';
 
 class MenuOverlay extends StatefulWidget {
   const MenuOverlay({required this.game, this.onReady, this.launchComplete})
@@ -42,8 +42,8 @@ class MenuOverlay extends StatefulWidget {
 class _MenuOverlayState extends State<MenuOverlay> {
   bool _showPrompt = GameSettingToggle.promptBanner.defaultValue;
   bool _showGameMenu = false;
-  bool _showSettingsModal = kIsWeb;
-  bool _adminSettings = kIsWeb;
+  bool _showSettingsModal = false;
+  bool _adminSettings = false;
   bool _developerMode = GameSettingToggle.developerMode.defaultValue;
   bool _debugEnabled = GameSettingToggle.debugEnabled.defaultValue;
   late GameMode _lastMode;

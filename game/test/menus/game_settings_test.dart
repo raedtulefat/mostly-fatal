@@ -3,11 +3,11 @@ import 'package:flutter/services.dart' show LogicalKeyboardKey;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mostly_fatal/game.dart';
-import 'package:mostly_fatal/menus/card_builder.dart';
 import 'package:mostly_fatal/menus/launch_message.dart';
 import 'package:mostly_fatal/menus/menu_overlay.dart';
 import 'package:mostly_fatal/settings/game_settings_controller.dart';
 import 'package:mostly_fatal/settings/settings_storage.dart';
+import 'package:mostly_fatal/ui/modal.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
@@ -55,10 +55,12 @@ void main() {
         ),
       ),
     );
+    expect(find.byType(Modal), findsNothing);
     await tester.pump();
     await tester.pump(const Duration(seconds: 2));
     await tester.pump();
     expect(ready, isTrue);
+    expect(find.byType(Modal), findsNothing);
     return game;
   }
 
@@ -67,10 +69,6 @@ void main() {
     (tester) async {
       final game = await start(tester);
       expect(game.gameMode, kIsWeb ? GameMode.mainMenu : GameMode.playing);
-      expect(
-        find.byType(CardBuilderTab),
-        kIsWeb ? findsOneWidget : findsNothing,
-      );
       expect(find.byKey(const ValueKey('qa-focus-banner')), findsNothing);
       expect(
         game.debugUiState,
@@ -84,6 +82,26 @@ void main() {
       );
     },
   );
+
+  testWidgets('Admin Settings opens on request and stays closed on relaunch', (
+    tester,
+  ) async {
+    await SettingsStorage().save({'developerMode': false});
+    await start(tester);
+    final admin = find.text('Admin Settings');
+    await tester.ensureVisible(admin);
+    await tester.tap(admin);
+    await tester.pump();
+    expect(tester.widget<Modal>(find.byType(Modal)).title, 'Admin Settings');
+    expect(find.text('Board floor'), findsOneWidget);
+
+    await tester.pumpWidget(const SizedBox.shrink());
+    SharedPreferences.resetStatic();
+    final reopened = await start(tester);
+    expect(reopened.gameMode, GameMode.mainMenu);
+    expect(find.text('Start New Run'), findsOneWidget);
+    expect(admin, findsOneWidget);
+  });
 
   testWidgets('Saved choices override only the selected game defaults', (
     tester,

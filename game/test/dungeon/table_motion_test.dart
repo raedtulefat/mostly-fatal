@@ -1,8 +1,11 @@
+import 'dart:math' as math;
+
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mostly_fatal/game/dungeon/board_actions.dart';
 import 'package:mostly_fatal/game/dungeon/board_layout.dart';
 import 'package:mostly_fatal/game/dungeon/card_motion.dart';
+import 'package:mostly_fatal/game/dungeon/flee_chip.dart';
 import 'package:mostly_fatal/game/dungeon/run.dart';
 
 import 'fixtures.dart';
@@ -17,20 +20,28 @@ void main() {
   );
 
   test(
-    'Flee stays under HP and clear of the room, including the last pair',
+    'Flee follows the exposed top card without covering the room or hand',
     () {
       final first = DungeonRun.start(winningDeal());
       var last = first;
-      for (var i = 0; i < 42; i++) {
+      for (var i = 0; i < 39; i++) {
         last = last.play(nextMove(last));
       }
-      expect(last.isFinalRoom, isTrue);
+      expect(last.draw, hasLength(1));
+      expect(last.blocked(const Move.flee()), isNull);
+      var pair = last;
+      for (var i = 0; i < 3; i++) {
+        pair = pair.play(nextMove(pair));
+      }
+      expect(pair.isFinalRoom, isTrue);
       for (final (size, safe) in const [
         (Size(272, 236), EdgeInsets.zero),
         (Size(320, 568), EdgeInsets.zero),
         (Size(402, 874), EdgeInsets.only(top: 62, bottom: 34)),
         (Size(568, 280), EdgeInsets.zero),
+        (Size(812, 375), EdgeInsets.fromLTRB(44, 0, 44, 21)),
         (Size(844, 390), EdgeInsets.fromLTRB(47, 0, 47, 21)),
+        (Size(932, 430), EdgeInsets.fromLTRB(59, 0, 59, 21)),
         (Size(764, 934), EdgeInsets.zero),
         (Size(820, 1180), EdgeInsets.zero),
         (Size(1280, 800), EdgeInsets.zero),
@@ -38,17 +49,58 @@ void main() {
         for (var seed = 0; seed < 20; seed++) {
           final deal = Placement(seed);
           final initial = BoardLayout(size, first, deal, safe);
-          final finalPair = BoardLayout(size, last, deal, safe);
+          final single = BoardLayout(size, last, deal, safe);
+          final finalPair = BoardLayout(size, pair, deal, safe);
           expect(initial.deck.centre, finalPair.deck.centre);
           expect(initial.deck.width, finalPair.deck.width);
-          expect(initial.flee, finalPair.flee);
-          expect(initial.flee.top, greaterThanOrEqualTo(initial.header.bottom));
           expect(
-            initial.flee.center.dx,
-            closeTo(initial.header.left + initial.healthWidth / 2, .01),
+            single.flee.center.dy,
+            greaterThanOrEqualTo(initial.flee.center.dy),
           );
-          expect(initial.flee.shortestSide, greaterThanOrEqualTo(48));
-          for (final board in [initial, finalPair]) {
+          for (final board in [initial, single]) {
+            final target = board.flee;
+            final card = board.deckTop(board.run.draw.length);
+            expect(
+              card.contains(target.center),
+              isTrue,
+              reason: '$size, seed $seed',
+            );
+            expect(target.shortestSide, greaterThanOrEqualTo(48));
+            expect(target.height, closeTo(target.width, .001));
+            final diameter = board.chipDiameter;
+            final toss = FleeToss(board);
+            final landing = toss
+                .at(board, toss.duration.inMilliseconds.toDouble())
+                .ground;
+            // The centre of the four dealt cards excludes the pile, the hand
+            // and the header in both the two-row and four-across layouts.
+            final centre =
+                [Spot.first, Spot.second, Spot.third, Spot.fourth]
+                    .map((spot) => board.poses[spot]!.centre)
+                    .reduce((a, b) => a + b) /
+                4;
+            expect((landing - centre).distance, lessThan(card.width * .28));
+            expect(card.contains(landing), isFalse);
+            for (var ms = 0; ms <= FleeToss.flight; ms += 26) {
+              final pose = toss.at(board, ms.toDouble());
+              expect(
+                pose.ground.dy - pose.height - diameter * .5,
+                greaterThanOrEqualTo(board.header.bottom),
+              );
+            }
+            expect(landing.dx - diameter / 2, greaterThanOrEqualTo(safe.left));
+            expect(
+              landing.dy + diameter / 2,
+              lessThanOrEqualTo(size.height - safe.bottom),
+            );
+            expect(target.left, greaterThanOrEqualTo(safe.left - .001));
+            expect(
+              target.bottom,
+              lessThanOrEqualTo(size.height - safe.bottom + .001),
+            );
+            expect(target.top, greaterThanOrEqualTo(board.bottom.top));
+            expect(target.overlaps(board.header), isFalse);
+            expect(board.at(target.center), Spot.bottom);
             for (final pose in board.poses.values) {
               final diagonal = pose.rotate(
                 Offset(pose.width / 2, pose.height / 2),
@@ -70,16 +122,245 @@ void main() {
               );
             }
           }
-          if (size == const Size(764, 934)) {
-            expect(
-              initial.poses[Spot.first]!.rect.top,
-              lessThan(initial.flee.bottom),
-            );
+        }
+      }
+    },
+  );
+
+  test(
+    'taps arc above the room and settle in a new spot among the four cards',
+    () {
+      final room = DungeonRun.start(winningDeal());
+      final board = layout(room);
+      final toss = FleeToss(board);
+      expect(toss.at(board, 0).ground, board.flee.center);
+      final peak = toss.at(board, FleeToss.flight / 2);
+      expect(peak.lift, 1);
+      expect(peak.ground.dy - peak.height, lessThan(board.room.center.dy));
+      expect(toss.at(board, FleeToss.flight.toDouble()).lift, 0);
+      final hop = toss.at(board, FleeToss.flight + FleeToss.rebound / 2);
+      expect(hop.lift, closeTo(.04, .001));
+      final end = toss.at(board, toss.duration.inMilliseconds.toDouble());
+      final rest = toss.at(
+        board,
+        (FleeToss.flight + FleeToss.rebound).toDouble(),
+      );
+      expect(rest.lift, 0);
+      expect(rest.ground, end.ground);
+      final direction = rest.ground - board.flee.center;
+      expect(peak.axis, closeTo(math.atan2(direction.dx, -direction.dy), .001));
+      expect(rest.angle, end.angle);
+      expect(
+        (rest.ground - board.room.center).distance,
+        lessThan(board.deck.width * .25),
+      );
+      expect(FleeToss(layout(room)).scatter, toss.scatter);
+      final next = room.play(const Move.flee());
+      expect(FleeToss(layout(next)).scatter, isNot(toss.scatter));
+    },
+  );
+
+  test('a tap makes one full coin flip before touching down face up', () {
+    final board = layout(DungeonRun.start(firstRoom()));
+    final toss = FleeToss(board);
+    for (var step = 0; step <= 8; step++) {
+      final pose = toss.at(board, FleeToss.flight * step / 8);
+      expect(pose.flip, closeTo(step * math.pi / 4, .00001));
+      expect(pose.reverse, step > 2 && step < 6);
+      expect(pose.pitch.abs(), lessThanOrEqualTo(math.pi / 2));
+      if (step == 2 || step == 6) {
+        expect(pose.pitch.abs(), closeTo(math.pi / 2, .00001));
+      }
+    }
+    for (final ms in [
+      FleeToss.flight.toDouble(),
+      FleeToss.flight + FleeToss.rebound / 2,
+      toss.duration.inMilliseconds.toDouble(),
+    ]) {
+      final pose = toss.at(board, ms);
+      expect(pose.flip, 2 * math.pi);
+      expect(pose.reverse, isFalse);
+      expect(pose.pitch.abs(), lessThan(.03));
+    }
+  });
+
+  test(
+    'flick distance sets one to three turns in a single arc on every board',
+    () {
+      final run = DungeonRun.start(firstRoom());
+      for (final size in const [
+        Size(272, 236),
+        Size(390, 844),
+        Size(844, 390),
+        Size(764, 934),
+        Size(1280, 800),
+      ]) {
+        final board = BoardLayout(size, run, placement, EdgeInsets.zero);
+        for (final (reach, count) in const [
+          (.12, 1),
+          (.399, 1),
+          (.401, 2),
+          (.70, 2),
+          (.799, 2),
+          (.801, 3),
+          (1.0, 3),
+        ]) {
+          final release = Offset.lerp(
+            board.flee.center,
+            board.room.center,
+            reach,
+          )!;
+          final flick = FleeFlick(board, release, Offset.zero);
+          expect(flick.turns, count);
+          final flight = FleeFlick.flightFor(count);
+          expect(flight / count, greaterThanOrEqualTo(200));
+          expect(
+            flick.duration.inMilliseconds,
+            flight + FleeFlick.settle + FleeMotion.pause,
+          );
+          final apex = flick.at(board, flight / 2);
+          expect(apex.height, greaterThan(board.chipDiameter * .4));
+          expect(apex.scale, greaterThan(flick.at(board, 0).scale));
+          final drag = release - board.flee.center;
+          expect(apex.axis, closeTo(math.atan2(drag.dx, -drag.dy), .001));
+          for (var step = 0; step <= 8 * count; step++) {
+            final pose = flick.at(board, flight * step / (8 * count));
+            expect((pose.ground - release).distance, lessThan(.001));
+            expect(pose.height, inInclusiveRange(0, board.chipDiameter * .85));
+            expect(pose.pitch.abs(), lessThanOrEqualTo(math.pi / 2 + .00001));
+            expect(pose.flip, closeTo(step * math.pi / 4, .00001));
+            if (step % 4 == 2) {
+              expect(pose.pitch.abs(), closeTo(math.pi / 2, .00001));
+            } else {
+              expect(pose.reverse, step % 8 > 2 && step % 8 < 6);
+            }
+          }
+          for (final ms in [
+            flight,
+            flight + FleeFlick.settle,
+            flick.duration.inMilliseconds,
+          ]) {
+            final landed = flick.at(board, ms.toDouble());
+            expect(landed.height, 0);
+            expect(landed.pitch, closeTo(0, .00001));
+            expect(landed.reverse, isFalse);
           }
         }
       }
     },
   );
+
+  test('the leading edge and arc follow the direction of release', () {
+    final board = layout(DungeonRun.start(firstRoom()));
+    final from = board.room.center;
+    final d = board.chipDiameter;
+    for (var step = 0; step < 8; step++) {
+      final heading = Offset.fromDirection(step * math.pi / 4);
+      final flick = FleeFlick(board, from, heading * (d * 12));
+      final flight = FleeFlick.flightFor(flick.turns);
+      final start = flick.at(board, 0);
+      final high = flick.at(board, flight / 2);
+      final impact = flick.at(board, flight.toDouble());
+      final forward = Offset(math.sin(high.axis), -math.cos(high.axis));
+      expect((forward - heading).distance, lessThan(.001));
+      expect(
+        (start.centre - FleeFlick.held(board, from).centre).distance,
+        lessThan(.001),
+      );
+      expect(start.angle, 0);
+      expect(
+        high.centre.dy,
+        lessThan(math.min(start.centre.dy, impact.centre.dy) - d * .2),
+      );
+      expect(high.scale, greaterThan(start.scale));
+      expect(impact.centre, impact.ground);
+      expect(impact.scale, 1);
+      final travel = impact.ground - from;
+      expect((travel / travel.distance - heading).distance, lessThan(.001));
+      // The shadow crosses the table at a steady speed until contact.
+      expect((high.ground - (from + travel / 2)).distance, lessThan(.001));
+    }
+  });
+
+  test(
+    'a faster release rises higher and skids to rest on the leading rim',
+    () {
+      final board = layout(DungeonRun.start(firstRoom()));
+      final from = board.room.center;
+      final slow = FleeFlick(board, from, const Offset(200, -250));
+      final fast = FleeFlick(board, from, const Offset(800, -1000));
+      expect(fast.turns, slow.turns);
+      expect(fast.duration, slow.duration);
+      final flight = FleeFlick.flightFor(fast.turns).toDouble();
+      expect(
+        fast.at(board, flight / 2).height,
+        greaterThan(slow.at(board, flight / 2).height),
+      );
+      final impact = fast.at(board, flight);
+      final skim = fast.at(board, flight + FleeFlick.settle / 2);
+      final stop = fast.at(board, flight + FleeFlick.settle);
+      final rest = fast.at(board, fast.duration.inMilliseconds.toDouble());
+      expect(
+        (impact.ground - from).distance,
+        greaterThan((slow.at(board, flight).ground - from).distance),
+      );
+      expect(
+        (skim.ground - impact.ground).distance,
+        greaterThan((stop.ground - skim.ground).distance),
+      );
+      expect((stop.ground - skim.ground).distance, greaterThan(0));
+      expect(skim.lift, 0);
+      expect(skim.pitch, inExclusiveRange(0, .12));
+      expect(stop.pitch, closeTo(0, .00001));
+      expect(stop.height, 0);
+      expect(rest.ground, stop.ground);
+      expect(rest.angle, stop.angle);
+    },
+  );
+
+  test('even a fast outward throw leaves room for the rim and the header', () {
+    final run = DungeonRun.start(firstRoom());
+    for (final (size, safe) in const [
+      (Size(272, 236), EdgeInsets.zero),
+      (Size(390, 844), EdgeInsets.only(top: 56, bottom: 34)),
+      (Size(844, 390), EdgeInsets.fromLTRB(47, 0, 47, 21)),
+      (Size(764, 934), EdgeInsets.zero),
+    ]) {
+      final board = BoardLayout(size, run, placement, safe);
+      final bounds = board.chipBounds;
+      final table = Rect.fromLTRB(
+        safe.left,
+        board.header.bottom,
+        size.width - safe.right,
+        size.height - safe.bottom,
+      );
+      for (final from in [
+        bounds.topLeft,
+        bounds.topRight,
+        bounds.center,
+        bounds.bottomLeft,
+        bounds.bottomRight,
+      ]) {
+        for (var step = 0; step < 8; step++) {
+          final velocity = Offset.fromDirection(step * math.pi / 4, 15000);
+          final flick = FleeFlick(board, from, velocity);
+          final flight = FleeFlick.flightFor(flick.turns);
+          expect(flick.at(board, flight / 2).scale, greaterThan(1.04));
+          for (var ms = 0; ms <= flight + FleeFlick.settle; ms += 10) {
+            final pose = flick.at(board, ms.toDouble());
+            // The rim adds a little to the visible radius when tilted.
+            final radius = board.chipDiameter * pose.scale * .505;
+            expect(
+              table.deflate(radius).contains(pose.centre),
+              isTrue,
+              reason:
+                  '$size from $from at $ms ms toward $velocity, centre ${pose.centre}',
+            );
+          }
+        }
+      }
+    }
+  });
 
   test('the tilt stays put across rebuilds and equipping a weapon', () {
     final run = DungeonRun.start(firstRoom());

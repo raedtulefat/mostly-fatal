@@ -14,7 +14,7 @@ Future<bool> canStartNewRun(
   await session.load();
   if (!context.mounted) return false;
   final problem = session.loadProblem;
-  if (!session.canContinue && problem == null) return true;
+  if (problem == null) return true;
   final (title, warning) = switch (problem) {
     LoadProblem.unavailable => (
       'Local storage unavailable',
@@ -23,10 +23,6 @@ Future<bool> canStartNewRun(
     LoadProblem.damaged => (
       'Replace unreadable save?',
       'This saved run could not be loaded. Starting again will replace it.',
-    ),
-    null => (
-      'Start a new run?',
-      'Your current run and its progress will be lost.',
     ),
   };
   return await showGameModal<bool>(
@@ -47,7 +43,7 @@ Future<bool> canStartNewRun(
                 ),
               ),
               PixelBorderButton(
-                label: problem == null ? 'Keep current run' : 'Cancel',
+                label: 'Cancel',
                 onPressed: () => Navigator.pop(dialog, false),
               ),
               PixelBorderButton(
@@ -207,7 +203,7 @@ Future<void> showFieldGuide(BuildContext context) => showGameModal<void>(
               ),
               _Rule(
                 'Fleeing',
-                'Before your first move, send all four cards under the deck. You cannot flee twice in a row or in the last room.',
+                'Before your first move, tap or flick the red Flee chip off the deck. All four cards go underneath. The chip stays hidden if you fled the previous room or reached the last room.',
               ),
               _Rule(
                 'Scoring',

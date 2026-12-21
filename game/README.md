@@ -18,14 +18,14 @@ For mobile, start a simulator or emulator and use `flutter run`. Run `flutter an
 
 ## Play a run
 
-On web, close Admin Settings by tapping the backdrop or pressing Escape. Choose **How to Play** for two practice rooms with the rulebook opening. Practice uses the live board and leaves the saved run untouched. **Start New Run** shuffles all 44 cards.
+On web, the game opens at the main menu. Choose **Continue** to resume a saved run. **Start New Run** immediately replaces an unfinished run and shuffles all 44 cards. **How to Play** offers two practice rooms with the rulebook opening. Practice uses the live board and leaves the saved run untouched.
 
 - Drag a room card anywhere along the bottom of the table. Equip a weapon, use a heart card or fight a monster barehanded. Even over the equipped weapon, a monster takes its full toll and leaves the weapon limit unchanged.
 - Drag a weapon from the room onto a monster to equip and attack in two moves. Drag an equipped weapon onto a monster for one move. The first fight can be against any monster. Each later opponent must be weaker than the last one the weapon defeated.
 - The first heart card per room can heal. Further heart cards cost a move without restoring HP.
 - Hold over a target to check damage and cost. Drop away from a target to cancel. Tap a card to flip it over. Swipe left, right or up to return it, or swipe down to play a room card.
 - Use Tab to focus a card and Enter or Space to flip it. Down plays a room card. With a weapon flipped, press 1 to 4 to attack the monster in that position, in reading order. Escape, left, right or up returns the card.
-- Resolve three cards. The fourth carries over. Tap **Flee** below HP before the first move. You cannot flee twice in succession. Resolve both cards in the last room.
+- Resolve three cards. The fourth carries over. Before your first move, tap or flick the red **Flee** chip on the draw pile to skip a room. A tap flips it high into the middle of the cards. The chip follows the direction of your flick, turning once, twice or three times in a single arc depending on how far you drag it. The chip appears only when you can flee. You cannot flee twice in succession. Resolve both cards in the last room.
 - The three white lines in the top right open the game menu.
 
 A single local checkpoint records the shuffled deck and accepted moves. Continue replays those moves through the same rules to restore an unfinished run. A completed run clears its checkpoint. If storage fails, the in-memory position stays playable and the board offers a retry.
@@ -34,9 +34,13 @@ A single local checkpoint records the shuffled deck and accepted moves. Continue
 
 Run `flutter test --no-pub test/dungeon` locally and add `--platform chrome` for browser tests. The suite covers full-deck drag runs, defeat, checkpoint replay, invalid input, interrupted saves and practice. The randomised tests check rules and termination. The [balance benchmark](../specs/202612181949-mostly-fatal-balance-formula-and-100-baseline.md) remains deferred.
 
+To rebuild the Flee chip after changing its artwork, install `cwebp` and run `flutter test --no-pub tool/bake_flee_chip.dart`. The game loads both faces, the rim and the shadows together before the first deal.
+
 ## Game defaults
 
-Web opens Card Builder. Mobile shows the launch message at 0.35 seconds per word, then resumes the current local run or starts a new one because **Developer mode** is on. Turn it off in **Admin Settings → Debug** to start at the main menu next time. The game menu holds the Test Console and optional QA focus message so diagnostic text stays clear of the cards. QA focus starts off.
+Mobile shows the launch message at 0.35 seconds per word, then resumes the current local run or starts a new one because **Developer mode** is on. Turn it off in **Admin Settings → Debug** to start at the main menu next time. The game menu holds the Test Console and optional QA focus message so diagnostic text stays clear of the cards. QA focus starts off.
+
+Choose **Admin Settings** from the main menu or game menu to open **Config**. Select **Card Builder** to preview and adjust cards.
 
 Card Builder opens Health first with the Assets and Overlays menus hidden. It previews a random card from the opening gallery with all layers visible. The nine Health items run from Apple to Dragon Heart in power order. Tap the selected item again to hide its artwork while keeping its heart, power and lettering. Each saved choice overrides just that setting on later launches.
 

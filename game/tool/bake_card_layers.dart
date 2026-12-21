@@ -1,7 +1,7 @@
 // Run with flutter test tool/bake_card_layers.dart from the game directory.
 // The card back export also needs cwebp on PATH.
-// Keep the generated dungeon in backgrounds/primary.png. Only its lower
-// void is cleared. The archived cards supply the original panel and trim art.
+// Primary supplies every dungeon. Only pass --dart-define=PRIMARY_BEAM_PERCENT=20
+// to reset its lighting from the two original paintings.
 import 'dart:io';
 import 'dart:math' as math;
 import 'dart:ui';
@@ -209,12 +209,61 @@ void _frame(Canvas canvas, {Image? source, bool bronze = false}) {
   }
 }
 
+// Keep the published Primary as the source for ordinary exports. When
+// retuning the shaft, always mix from the originals so it cannot fade twice.
+Future<Image> _primary() async {
+  const path = '$_backgrounds/primary.png';
+  const setting = String.fromEnvironment('PRIMARY_BEAM_PERCENT');
+  final relight = setting.isNotEmpty;
+  final lit = await _read(
+    relight ? '../cards/reference/primary-full-beam.png' : path,
+  );
+  final unlit = relight
+      ? await _read('../cards/reference/primary-no-beam.png')
+      : null;
+  await _export(path, (canvas) {
+    canvas.drawImage(lit, Offset.zero, Paint());
+    if (unlit != null) {
+      final percent = RangeError.checkValueInInterval(
+        int.parse(setting),
+        0,
+        100,
+      );
+      final opacity = Color.fromRGBO(255, 255, 255, 1 - percent / 100);
+      // Follow the diagonal beam. Feather outside the glow and stop well
+      // before the paving, leaving the original floor and far wall intact.
+      const area = Rect.fromLTWH(0, 0, 680, 660);
+      canvas.saveLayer(area, Paint());
+      canvas.drawImage(unlit, Offset.zero, Paint());
+      canvas.translate(270, 245);
+      canvas.rotate(math.pi / 4);
+      canvas.scale(1, .58);
+      canvas.drawPaint(
+        Paint()
+          ..blendMode = BlendMode.dstIn
+          ..shader = Gradient.radial(
+            Offset.zero,
+            460,
+            [opacity, opacity, const Color(0x00ffffff)],
+            const [0, .67, 1],
+          ),
+      );
+      canvas.restore();
+    }
+    canvas.drawRect(
+      const Rect.fromLTRB(0, 1128, 1024, 1536),
+      Paint()..color = const Color(0xff000000),
+    );
+  });
+  return _read(path);
+}
+
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   test(
     'Export four unframed scenes and the three transparent frame sets',
     () async {
-      final primary = await _read('$_backgrounds/primary.png');
+      final primary = await _primary();
       final monster = await _read(
         '../style/references/enemy-dungeon-original.png',
       );
@@ -223,13 +272,8 @@ void main() {
       );
       void dungeon(Canvas canvas) {
         canvas.drawImage(primary, Offset.zero, Paint());
-        canvas.drawRect(
-          const Rect.fromLTRB(0, 1128, 1024, 1536),
-          Paint()..color = const Color(0xff000000),
-        );
       }
 
-      await _export('$_backgrounds/primary.png', dungeon);
       await _export('$_backgrounds/enemy-default.png', (canvas) {
         dungeon(canvas);
         // Overlap the lip with the paving even at its deepest chips.

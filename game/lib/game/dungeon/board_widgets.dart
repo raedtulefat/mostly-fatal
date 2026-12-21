@@ -7,6 +7,7 @@ import 'package:mostly_fatal/settings/board_floor.dart';
 import 'board_actions.dart';
 import 'board_layout.dart';
 import 'card_stock.dart';
+import 'flee_sheet.dart';
 import 'run.dart';
 
 const amber = Color(0xffffce80);
@@ -46,6 +47,7 @@ class CardFace extends StatelessWidget {
 Future<void> warmRoom(BuildContext context, DungeonRun run) async {
   final visible = [...run.cards, ?run.weapon];
   final ready = [
+    if (FleeSheet.image == null) FleeSheet.load(),
     for (final path in {
       boardFloor.value.asset,
       cardBackAsset,
@@ -302,195 +304,6 @@ class BoardHeader extends StatelessWidget {
       ],
     );
   }
-}
-
-class FleeButton extends StatelessWidget {
-  const FleeButton({
-    super.key,
-    required this.run,
-    required this.onFlee,
-    required this.onBlocked,
-  });
-  final DungeonRun run;
-  final VoidCallback onFlee;
-  final ValueChanged<String> onBlocked;
-
-  @override
-  Widget build(BuildContext context) {
-    final blocked = run.blocked(const Move.flee());
-    final button = TextButton(
-      key: const ValueKey('flee'),
-      onPressed: blocked == null ? onFlee : null,
-      style: const ButtonStyle(
-        foregroundColor: WidgetStateProperty.fromMap({
-          WidgetState.disabled: Color(0xffaaa08f),
-          WidgetState.pressed: amber,
-          WidgetState.focused: amber,
-          WidgetState.hovered: Colors.white,
-          WidgetState.any: ivory,
-        }),
-        backgroundColor: WidgetStatePropertyAll(Colors.transparent),
-        overlayColor: WidgetStatePropertyAll(Colors.transparent),
-        padding: WidgetStatePropertyAll(EdgeInsets.zero),
-        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-        minimumSize: WidgetStatePropertyAll(Size.zero),
-      ),
-      child: const _TrailBoots(),
-    );
-    if (blocked == null) return button;
-    final hint = reason(blocked, run);
-    return Semantics(
-      button: true,
-      enabled: false,
-      label: _fleeLabel,
-      hint: hint,
-      excludeSemantics: true,
-      child: Tooltip(
-        message: hint,
-        child: GestureDetector(
-          behavior: HitTestBehavior.opaque,
-          onTap: () => onBlocked(hint),
-          child: AbsorbPointer(child: button),
-        ),
-      ),
-    );
-  }
-}
-
-const _fleeRim = Color(0xff1b0e06);
-const _fleeLabel = 'Flee';
-const _fleeType = TextStyle(
-  fontFamily: 'mostly-fatal',
-  fontSize: 22,
-  height: 1.04,
-  letterSpacing: .15,
-);
-
-class _TrailBoots extends StatelessWidget {
-  const _TrailBoots();
-
-  @override
-  Widget build(BuildContext context) {
-    final ink = DefaultTextStyle.of(context).style.color ?? ivory;
-    return FittedBox(
-      fit: BoxFit.scaleDown,
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          CustomPaint(
-            key: const ValueKey('flee-prints'),
-            size: const Size(68, 39),
-            painter: _BootPrints(ink),
-          ),
-          const SizedBox(height: 1.8),
-          const RepaintBoundary(
-            child: CustomPaint(
-              painter: _FleeWordOutline(),
-              child: Text(_fleeLabel, style: _fleeType),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-// Stroke the entire word behind the live label so adjacent letters share
-// one contour and assistive technology reads a single button.
-class _FleeWordOutline extends CustomPainter {
-  const _FleeWordOutline();
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final stroke = Paint()
-      ..style = PaintingStyle.stroke
-      ..strokeJoin = StrokeJoin.round
-      ..strokeWidth = 4.6
-      ..color = _fleeRim;
-    final rim = TextPainter(
-      text: TextSpan(
-        text: _fleeLabel,
-        style: _fleeType.copyWith(foreground: stroke),
-      ),
-      textDirection: TextDirection.ltr,
-    )..layout();
-    canvas.save();
-    canvas.scale(size.width / rim.width, size.height / rim.height);
-    rim.paint(canvas, const Offset(0, 1));
-    rim.paint(canvas, Offset.zero);
-    canvas.restore();
-    rim.dispose();
-  }
-
-  @override
-  bool shouldRepaint(_FleeWordOutline oldDelegate) => false;
-}
-
-class _BootPrints extends CustomPainter {
-  const _BootPrints(this.color);
-  final Color color;
-
-  // The heel break and tread nick sit inside a single unbroken sole.
-  static final _sole = Path()
-    ..moveTo(-6.8, 4)
-    ..lineTo(-4.2, 1)
-    ..lineTo(-.4, 0)
-    ..lineTo(4.3, .9)
-    ..lineTo(6.3, 4.3)
-    ..lineTo(6.1, 10.8)
-    ..lineTo(3.4, 16.4)
-    ..lineTo(3.7, 19.4)
-    ..lineTo(4.8, 21.6)
-    ..lineTo(4, 25)
-    ..lineTo(1.6, 26.7)
-    ..lineTo(-3, 26)
-    ..lineTo(-5.2, 23.6)
-    ..lineTo(-5.3, 18.5)
-    ..lineTo(-6.5, 13.6)
-    ..close();
-  static final _lowerEdge = _sole.shift(const Offset(0, .95));
-  static final _heel = Path()
-    ..moveTo(-6.2, 16.3)
-    ..lineTo(4.8, 17.8)
-    ..lineTo(4.7, 20.1)
-    ..lineTo(-6.4, 18.7)
-    ..close();
-  static final _nick = Path()
-    ..moveTo(-7, 7.6)
-    ..lineTo(-3.1, 9.5)
-    ..lineTo(-7, 10.2)
-    ..close();
-  static final _outline = Paint()
-    ..style = PaintingStyle.stroke
-    ..strokeWidth = 4.2
-    ..strokeJoin = StrokeJoin.round
-    ..color = _fleeRim;
-  static final _dark = Paint()..color = _fleeRim;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final face = Paint()..color = color;
-    void step(double x, double y, double angle, {bool mirror = false}) {
-      canvas.save();
-      canvas.translate(x, y);
-      canvas.rotate(angle);
-      if (mirror) canvas.scale(-1, 1);
-      canvas.translate(0, -13);
-      canvas.drawPath(_lowerEdge, _outline);
-      canvas.drawPath(_sole, _outline);
-      canvas.drawPath(_sole, face);
-      canvas.clipPath(_sole);
-      canvas.drawPath(_heel, _dark);
-      canvas.drawPath(_nick, _dark);
-      canvas.restore();
-    }
-
-    step(23.9, 16, -.14);
-    step(44, 22.8, .12, mirror: true);
-  }
-
-  @override
-  bool shouldRepaint(_BootPrints oldDelegate) => oldDelegate.color != color;
 }
 
 class DrawPile extends StatelessWidget {

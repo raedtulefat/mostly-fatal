@@ -85,7 +85,15 @@ The corner radius is **6.5% of the card width**. Curve the inside and outside ed
 
 A control should look as if it belongs beside the illustrations and remain obvious to operate. Move the craftsmanship to its silhouette and rim. Keep a quiet field under the label.
 
-**Flee · Trail boots.** Below HP, stagger two ivory boot prints heading upwards, with the left boot one step ahead. Give each boot its own dark outline and draw one continuous outline around the word **Flee** underneath. Let the floor show through between the three shapes. They share a single transparent tap area of 76 × 68 logical pixels, or 64 × 56 on short screens. Mute the prints and word together when fleeing is unavailable.
+**Flee · Red clay chip.** Centre the [red chip](../game/assets/table/flee_chip.webp) on the exposed part of the top card. Keep the hand-cut bevel solid red with a warm upper-left highlight. Two ivory boot prints step upwards above **Flee**, the left one a step ahead. Size the chip to about 70% of the shorter exposed dimension and keep the tap area at least 48 × 48 logical pixels. Hide it when fleeing is unavailable and during deals, drags and inspection.
+
+On tap, the chip flips end over end once as it arcs high above its shadow. Show a solid clay rim on both edge-on passes and two boot prints pressed into the red reverse at half a turn. Land with **Flee** face up among the four inner corners, then let the chip rebound lightly and settle. Vary the landing within a quarter of a card width of the centre. When all four cards sit in one row, aim between the middle two.
+
+Keep the chip under the player's finger until release. Measure the distance from its starting point as a fraction of the distance from the deck to the centre of the room. Below 40% give it one turn, from 40% to under 80% give it two, and from 80% onwards give it three. Fit all the turns into one arc, lower than the high toss on a tap. Tip the leading edge in the direction of travel. Follow the last part of a curved swipe. If the player pauses before release, use the direction of the drag and land where they let go.
+
+Let the chip rise clear of its shadow. A faster flick gives it more height and carries it further. Keep the shadow moving steadily across the table and soften it as the chip rises. Leave room for the rim at the edges of the board. On contact, let the chip rock on its leading edge and slide to a stop over 80 ms. Finish face up without a second hop.
+
+Draw both faces, the edge and the shadows from the [same sheet](../game/assets/table/flee_chip_sheet.webp) so the first turn needs no new artwork or effects. For either gesture, let the chip rest for 90 ms before the cards slide under the deck. With Reduce Motion on, show the new room immediately.
 
 **Worked example of a primary action carved in sandstone**
 
@@ -145,7 +153,7 @@ Use the shared direction above first. Add subject-specific rules here when a new
 
 <img src="../style/references/card-lighting.png" width="840" alt="Rat and Skeleton beside Apple, Elixir of Life, Dagger and Dragon Slayer under the same upper-left light">
 
-All four [backgrounds](card-creation.md#5-assemble-the-card-in-layers) share one painting. [Primary](../cards/backgrounds/primary.png) has a honey-gold shaft through the upper-left arch, blue-grey shadows and warm reflections on the broken paving. Give the stones broad faces with chipped corners and a narrow strip of light on each bevel. Keep the passage dark enough for the figure to stand out. Below the paving, leave the full width solid black.
+All four [backgrounds](card-creation.md#5-assemble-the-card-in-layers) share one painting. In [Primary](../cards/backgrounds/primary.png), keep the honey-gold shaft through the upper-left arch faint, at **20% of its original strength**. Preserve the blue-grey shadows and warm reflections on the broken paving. Give the stones broad faces with chipped corners and a narrow strip of light on each bevel. Keep the passage dark enough for the figure to stand out. Below the paving, leave the full width solid black.
 
 Use Rat’s ears and Skeleton’s brow to judge the colour and width of the highlight. The light is already painted into the monsters. Flutter adds highlights and cast shadows to Health items and weapons. Follow the light around the form. A thin glint breaks at the turn of a blade. A round apple catches a wider patch on one shoulder. Leave the far edge dark and let a little reflected gold reach the underside. Keep the light inside the silhouette so there is no glowing outline.
 

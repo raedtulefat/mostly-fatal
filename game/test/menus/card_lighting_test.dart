@@ -86,15 +86,22 @@ void main() {
         final visible = await render(asset);
         final hidden = await render(null);
         int index(int x, int y) => 4 * ((y ~/ 2) * 512 + x ~/ 2);
-        for (final i in [index(300, 210), index(570, 986)]) {
-          // The upper-left beam and the lit cobbles both pick up gold.
-          final red = visible.getUint8(i);
-          final green = visible.getUint8(i + 1);
-          final blue = visible.getUint8(i + 2);
-          expect(red, greaterThan(green + 30));
-          expect(green, greaterThan(blue + 35));
-          expect(hidden.getUint32(i), visible.getUint32(i));
+        // At this point the unlit and full-beam paintings average
+        // RGB (23, 31, 33) and (175, 104, 36) over the 2 × 2 source pixels.
+        final beam = index(300, 210);
+        const unlit = [23, 31, 33], lit = [175, 104, 36];
+        for (var c = 0; c < 3; c++) {
+          final expected = unlit[c] + .20 * (lit[c] - unlit[c]);
+          expect(visible.getUint8(beam + c), closeTo(expected, 2));
         }
+        expect(hidden.getUint32(beam), visible.getUint32(beam));
+
+        // Retain the original golden highlights on the paving.
+        final paving = index(570, 986);
+        final green = visible.getUint8(paving + 1);
+        expect(visible.getUint8(paving), greaterThan(green + 30));
+        expect(green, greaterThan(visible.getUint8(paving + 2) + 35));
+        expect(hidden.getUint32(paving), visible.getUint32(paving));
         // Both cards use the same cool blue-grey recess.
         final wall = index(742, 354);
         final warmth = visible.getUint8(wall) - visible.getUint8(wall + 2);

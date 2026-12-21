@@ -78,6 +78,8 @@ In **Flags and Borders** directly below **Backgrounds**, choose a set or tap the
 
 To export the backgrounds, frames and card back, run `flutter test tool/bake_card_layers.dart` from the game directory with `cwebp` on the path. The [exporter](../game/tool/bake_card_layers.dart) uses the archived paintings for the chest, slab and trim and the full-size Two of a Kind print for the back. Keep the paving edge at y = 1128 in the 1024 × 1536 source. Compare the bare backgrounds before inspecting the assembled cards.
 
+Ordinary exports use Primary as painted. To restore the faint beam from the [original painting](../cards/reference/primary-full-beam.png) and the [unlit arch](../cards/reference/primary-no-beam.png), run `flutter test --dart-define=PRIMARY_BEAM_PERCENT=20 tool/bake_card_layers.dart`. This replaces Primary and rebuilds all three defaults. The percentage applies only to the shaft and its glow. The paving and foreground highlights keep their original brightness.
+
 Check the [card edges](visual-style.md#card-edges-and-back) at phone size. The flags must meet the top border on both sides. Check that each frame and both gold lines on the back curve with all four corners.
 
 **Monsters, weapons and Health items** share the [same placement](visual-style.md#from-transparent-art-to-finished-card).

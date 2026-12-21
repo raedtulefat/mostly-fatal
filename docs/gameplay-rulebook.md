@@ -46,9 +46,11 @@ After your third move, leave the fourth card face up. Draw three more to form th
 
 **Tap a card** to turn it over and read its effects. Swipe left, right or up to put it back without spending a move. Swipe down on a room card to play it just as if you had dragged it to the bottom. Swiping down on your equipped weapon simply puts it back.
 
-Tap the upward boot prints or the **Flee** label below HP to return the whole room to the bottom of the deck when [allowed](#fleeing). A rejected move spends nothing. You can still deliberately take a fatal hit.
+The red **Flee** chip appears on the deck at the bottom left only when you can [flee](#fleeing). Tap it to flip it like a coin into the middle of the four cards. Flick it and the chip arcs in the direction of your swipe. The farther you drag it, the more times it turns, up to three. Pause before you let go to land it on the spot. Once the chip settles face up, all four cards slide under the deck. With Reduce Motion on, the new room appears immediately.
 
-The game saves your position locally after each accepted action. **Quit to Menu** keeps an unfinished run. **Continue** restores the same cards, empty spaces, HP, weapon, last kill and room allowances. Starting over asks before replacing it. Finishing a run clears it. **How to Play** on the main menu deals two practice rooms separately from your save.
+Dragging a card onto the deck still plays it. A rejected move spends nothing. You can still deliberately take a fatal hit.
+
+The game saves your position locally after each accepted action. **Quit to Menu** keeps an unfinished run. **Continue** restores the same cards, empty spaces, HP, weapon, last kill and room allowances. **Start New Run** and **Restart Run** immediately replace the unfinished run with a fresh deal. Finishing a run clears it. **How to Play** on the main menu deals two practice rooms separately from your save.
 
 ## Your first room
 

@@ -192,11 +192,6 @@ void main() {
     await tester.pumpWidget(screen(open: false));
     await tester.pump();
     await tester.pumpWidget(screen(open: true));
-    if (kIsWeb) {
-      await tester.tap(find.text('Config'));
-      await tester.pump();
-      await tester.pump(const Duration(milliseconds: 400));
-    }
     final control = find.descendant(
       of: find.byType(Slider),
       matching: find.byType(FocusableActionDetector),
@@ -287,17 +282,11 @@ void main() {
           home: Scaffold(body: MenuOverlay(game: game)),
         ),
       );
-      // Frame changes are immediate. The web gallery may still be loading.
       await tester.pump();
+      // Let the default developer run finish loading on native platforms.
+      await tester.pump(const Duration(seconds: 1));
       final modal = find.byType(Modal);
-      if (kIsWeb) {
-        // Web launches directly into the Card Builder.
-        await tester.tapAt(const Offset(4, 120));
-        await tester.pump();
-      } else {
-        // Let the default developer run finish loading before opening a menu.
-        await tester.pump(const Duration(seconds: 1));
-      }
+      expect(modal, findsNothing);
       final seeds = <String, int>{};
       void checkPanel(String title) {
         expect(tester.widget<Modal>(modal).title, title);

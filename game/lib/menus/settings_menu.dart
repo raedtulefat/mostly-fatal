@@ -75,9 +75,6 @@ class SettingsMenu extends StatelessWidget {
   Widget build(BuildContext context) {
     final tabs = DefaultTabController(
       length: _SettingsTab.values.length,
-      initialIndex: kIsWeb
-          ? _SettingsTab.builder.index
-          : _SettingsTab.config.index,
       child: Column(
         children: [
           Material(

@@ -18,20 +18,19 @@ class ContinueRunButton extends StatelessWidget {
   Widget build(BuildContext context) => ListenableBuilder(
     listenable: session,
     builder: (context, _) {
-      final run = session.run;
+      final canContinue = session.canContinue;
       final detail = switch (session.loadProblem) {
         LoadProblem.damaged => 'Save unreadable',
         LoadProblem.unavailable => 'Storage unavailable',
-        null when run != null && !run.finished =>
-          'Room ${run.number} · ${run.hp} HP${session.saveFailed ? " · Unsaved" : ""}',
-        null => 'No saved run',
+        null when !canContinue => 'No saved run',
+        null => session.saveFailed ? 'Unsaved' : null,
       };
       return PixelBorderButton(
         label: 'Continue',
         detail: detail,
         fillColor: menuFillDark,
         textColor: menuTextLight,
-        onPressed: session.canContinue ? onContinue : null,
+        onPressed: canContinue ? onContinue : null,
       );
     },
   );

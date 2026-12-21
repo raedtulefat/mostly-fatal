@@ -1,6 +1,6 @@
 # Mostly Fatal · Main menu redesign
 
-*Living specification · Revision 10 · 19 December 2026 · Ready for joint review*
+*Living specification · Revision 11 · 20 December 2026 · Ready for joint review*
 
 **The dungeon has been expecting you, has made the necessary administrative arrangements, and is reasonably confident you won't be needing a return ticket.**
 
@@ -8,13 +8,17 @@ Treat the main menu as the reception desk of a remarkably well-organised dungeon
 
 ## Review status
 
-**Confirmed direction** — Mobile first. Keep the game functional, obvious to use and consistent with the [writing and voice guide](writing-voice.md) and [visual guide](visual-style.md). Every menu action must work without hovering. Keep the existing Settings and Admin Settings destinations distinct. Preserve web startup directly into Card Builder.
+**Confirmed direction** — Mobile first. Keep the game functional, obvious to use and consistent with the [writing and voice guide](writing-voice.md) and [visual guide](visual-style.md). Every menu action must work without hovering. Keep the existing Settings and Admin Settings destinations distinct. Open the main menu on web launch and refresh. On every platform, open Admin Settings only when selected from a menu.
 
 **Revision 2 · Confirmed** — Group The Archive, The Graveyard and Statistics under Records. Use one button type for every main menu action. Keep unfinished destinations visible and disabled. Styling refinements will follow.
 
 **For review** — Remaining layout details, features, sample lines, animation timings and order of work below are proposals. Inclusion here does not approve replacement copy or change the running game. The existing title, subtitle and [deck decisions](dungeon-card-game.md) remain in effect.
 
-**Revision 10 · Playable game** — Continue shows the room and HP of the current local run. How to Play uses the [opening example](gameplay-rulebook.md#your-first-room) in a separate two-room practice game. Records and Daily Misfortune remain disabled.\n\n**Revision 9 · Fixed chain anchors** — Each chain pivots around its own fixed point on the top edge. Both lower ends follow the same arc with the sign, keeping it level.
+**Revision 11 · Starting and resuming** — Start New Run replaces an unfinished run in one tap. The Continue button shows only its centred label for a saved run.
+
+**Revision 10 · Playable game** — Continue resumes the current local run. How to Play uses the [opening example](gameplay-rulebook.md#your-first-room) in a separate two-room practice game. Records and Daily Misfortune remain disabled.
+
+**Revision 9 · Fixed chain anchors** — Each chain pivots around its own fixed point on the top edge. Both lower ends follow the same arc with the sign, keeping it level.
 
 **Revision 8 · Hanging sign motion** — Split the illustration into the stone and two chain strips at render time. Let the board sway gently and respond to a tap with a stronger swing that settles. Keep the lettering rigid and respect reduced motion.
 
@@ -36,7 +40,7 @@ All seven buttons use the same shape, dimensions, typography and spacing. Use th
 
 | Order | Main menu button | Current behaviour |
 | --- | --- | --- |
-| 1 | Start New Run | Active · asks before replacing an unfinished run |
+| 1 | Start New Run | Active · immediately replaces an unfinished run |
 | 2 | Continue | Resumes a local run · disabled without one |
 | 3 | How to Play | Opens two practice rooms with the real cards and controls |
 | 4 | Records | Disabled · groups The Archive, The Graveyard and Statistics |
@@ -75,9 +79,9 @@ Keep a visible focus outline for keyboard users. Provide accessible labels and d
 
 ### Continue and saved progress
 
-Continue stays inactive until the game can resume a run. Show the actual room and HP beside Continue without changing its button size. If no save exists, show “No saved run” in the same space. Keep essential status visible when the notice changes.
+Centre **Continue** on the button. Keep the room number and HP on the board. Disable Continue when there is no run to resume and show “No saved run”. Keep save errors visible, including “Unsaved” when a run can only be resumed in memory.
 
-If Start New Run would discard progress, explain the loss and offer an explicit choice to keep playing or replace the run.
+**Start New Run** and **Restart Run** deal a new room immediately. Ask before proceeding only if the existing save is unreadable or local storage is unavailable.
 
 ### Destination transitions
 
@@ -253,7 +257,7 @@ Use a curated library of approved lines selected by actual run history. No live 
 1. Illustrated dungeon background and branded title
 2. Sandstone buttons and interaction animations
 3. Rotating dungeon notices
-4. Functional Continue with saved-run information
+4. Continue a saved run
 5. Random background monster
 6. Context-aware welcome messages
 7. Start New Run transition

@@ -160,6 +160,7 @@ flutter:
     - assets/table/dungeon_stone.webp
     - assets/table/walnut.webp
     - assets/table/card_back.webp
+    - assets/table/flee_chip_sheet.webp
     - assets/menu/reception.png
     - assets/menu/clerk.png
     - assets/menu/title-slab.png
