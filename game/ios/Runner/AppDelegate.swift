@@ -23,7 +23,7 @@ import UIKit
 
 private final class CardAudio {
   private var players: [String: AVAudioPlayer] = [:]
-  private var scheduled: [AVAudioPlayer] = []
+  private var scheduled: Set<AVAudioPlayer> = []
 
   func handle(_ call: FlutterMethodCall, result: @escaping FlutterResult) {
     do {
@@ -41,11 +41,10 @@ private final class CardAudio {
           players[path] = player
         }
       case "play":
-        stop()
         if let now = players.values.first?.deviceCurrentTime {
           for (path, ms) in call.arguments as? [String: Int] ?? [:] {
             guard let player = players[path] else { continue }
-            scheduled.append(player)
+            scheduled.insert(player)
             player.currentTime = 0
             if ms == 0 {
               player.play()

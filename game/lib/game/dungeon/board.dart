@@ -17,6 +17,12 @@ import 'run.dart';
 import 'session.dart';
 import 'table_flights.dart';
 
+typedef BoardPractice = ({
+  int rooms,
+  String? Function(DungeonRun run) hint,
+  Widget result,
+});
+
 class DungeonBoard extends StatefulWidget {
   const DungeonBoard({
     super.key,
@@ -26,7 +32,7 @@ class DungeonBoard extends StatefulWidget {
     required this.onLeave,
     this.sounds,
     this.suspended = false,
-    this.practiceHint,
+    this.practice,
     this.launchComplete,
   });
 
@@ -34,7 +40,7 @@ class DungeonBoard extends StatefulWidget {
   final CardSounds? sounds;
   final VoidCallback onMenu, onRestart, onLeave;
   final bool suspended;
-  final String? Function(DungeonRun run)? practiceHint;
+  final BoardPractice? practice;
   final Future<void>? launchComplete;
 
   @override
@@ -310,6 +316,7 @@ class _DungeonBoardState extends State<DungeonBoard>
     final p = _point(e);
     drag.point = p;
     if (!drag.lifted && drag.delta.distance < 7) return;
+    if (!drag.lifted && _inspecting == null) _sounds?.pickUp();
     final over = _inspecting == null
         ? _layout.at(p)
         : _swipeDown(drag.delta) && drag.source.inRoom
@@ -351,16 +358,37 @@ class _DungeonBoardState extends State<DungeonBoard>
     final dest = drag.over;
     final move = dest == null ? null : spot.dropOn(dest, run);
     final held = _layout.held(spot, drag.start, drag.point);
-    if (move != null && run.blocked(move) == null) {
+    final blocked = move == null ? null : run.blocked(move);
+    if (move != null && blocked == null) {
       _commit(run, move, source: spot, release: held);
       return;
     }
-    _animate(
-      TableMotion.single(_layout, spot, held, _layout.poses[spot]!),
-      run,
+    _returnCard(
+      spot,
+      held,
+      rejected: dest != null && dest.inRoom && dest != spot,
     );
-    final blocked = move == null ? null : run.blocked(move);
     if (blocked != null) _say(reason(blocked, run));
+  }
+
+  void _returnCard(
+    Spot spot,
+    CardPose from, {
+    bool inspected = false,
+    bool rejected = false,
+  }) {
+    final motion = TableMotion.single(
+      _layout,
+      spot,
+      from,
+      _layout.poses[spot]!,
+      inspect: inspected,
+    );
+    _animate(motion, _layout.run);
+    _sounds?.putBack(
+      durationMs: _reduced ? 0 : motion.duration,
+      rejected: rejected,
+    );
   }
 
   void _inspect(DungeonRun run, Spot source) {
@@ -370,6 +398,7 @@ class _DungeonBoardState extends State<DungeonBoard>
         !identical(run, widget.session.run) ||
         source.card(run) == null)
       return;
+    _sounds?.pickUp();
     setState(() {
       _clearNotice();
       _inspecting = source;
@@ -391,16 +420,7 @@ class _DungeonBoardState extends State<DungeonBoard>
     if (spot == null || _drag != null) return;
     setState(() {
       _inspecting = null;
-      _animate(
-        TableMotion.single(
-          _layout,
-          spot,
-          from ?? _layout.inspection(spot),
-          _layout.poses[spot]!,
-          inspect: true,
-        ),
-        _layout.run,
-      );
+      _returnCard(spot, from ?? _layout.inspection(spot), inspected: true);
     });
   }
 
@@ -482,9 +502,20 @@ class _DungeonBoardState extends State<DungeonBoard>
     if (_canFlee(toss.run)) _commit(toss.run, const Move.flee());
   }
 
+  // Keep the board mounted for the final impact, without dealing a room
+  // behind the practice result.
+  Widget? _practiceResult(DungeonRun run) {
+    final practice = widget.practice;
+    return practice != null && run.cleared >= practice.rooms
+        ? practice.result
+        : null;
+  }
+
   void _commit(DungeonRun run, Move move, {Spot? source, CardPose? release}) {
     if (_busy || _drag != null || !widget.session.play(run, move)) return;
+    _sounds?.resolve(move.kind);
     final next = widget.session.run!;
+    final complete = next.finished || _practiceResult(next) != null;
     final inspected = _inspecting != null;
     final old = _layout;
     setState(() {
@@ -492,7 +523,7 @@ class _DungeonBoardState extends State<DungeonBoard>
       _inspecting = null;
       _focused = null;
       _motion = null;
-      if (!next.finished) {
+      if (!complete) {
         _layout = BoardLayout(old.size, next, _placement, old.safe);
         _animate(
           TableMotion.play(
@@ -507,8 +538,8 @@ class _DungeonBoardState extends State<DungeonBoard>
         );
       }
     });
-    if (next.finished) return;
-    _say(widget.practiceHint?.call(next) ?? moveReport(run, move, next));
+    if (complete) return;
+    _say(widget.practice?.hint(next) ?? moveReport(run, move, next));
     if (next.number != run.number || move.kind == MoveKind.flee)
       warmRoom(context, next);
   }
@@ -524,7 +555,7 @@ class _DungeonBoardState extends State<DungeonBoard>
       return drag.source.hint(run);
     }
     if (_notice != null) return _notice!;
-    final hint = widget.practiceHint?.call(run);
+    final hint = widget.practice?.hint(run);
     if (hint != null) return hint;
     if (run.isFinalRoom) return 'Resolve both cards to finish.';
     return '';
@@ -870,7 +901,7 @@ class _DungeonBoardState extends State<DungeonBoard>
                           child: BoardHeader(
                             run: run,
                             healthWidth: layout.healthWidth,
-                            practice: widget.practiceHint != null,
+                            practice: widget.practice != null,
                             onMenu: widget.onMenu,
                           ),
                         ),
@@ -949,6 +980,8 @@ class _DungeonBoardState extends State<DungeonBoard>
         _opening = true;
         if (!run.finished) _ready = warmRoom(context, run);
       }
+      final result = _practiceResult(run);
+      if (result != null) return result;
       if (run.finished)
         return RunResult(
           run: run,

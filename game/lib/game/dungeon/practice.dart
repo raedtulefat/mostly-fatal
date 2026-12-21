@@ -136,32 +136,28 @@ class _PracticePageState extends State<PracticePage> {
   @override
   Widget build(BuildContext context) => Scaffold(
     backgroundColor: panel,
-    body: ListenableBuilder(
-      listenable: _practice,
-      builder: (context, _) {
-        if (_practice.run!.cleared >= 2) {
-          return TableResult(
-            title: 'Practice complete',
-            children: [
-              const Text(
-                'You cleared two rooms. In a full run, survive all 44 cards. Face both cards in the last room.',
-                textAlign: TextAlign.center,
-                style: modalCopy,
-              ),
-              PixelBorderButton(label: 'Main menu', onPressed: _exit),
-              PixelBorderButton(label: 'Try again', onPressed: _practice.start),
-            ],
-          );
-        }
-        return DungeonBoard(
-          session: _practice,
-          sounds: widget.sounds,
-          practiceHint: _hint,
-          onMenu: _menu,
-          onRestart: _practice.start,
-          onLeave: _exit,
-        );
-      },
+    body: DungeonBoard(
+      session: _practice,
+      sounds: widget.sounds,
+      onMenu: _menu,
+      onRestart: _practice.start,
+      onLeave: _exit,
+      practice: (
+        rooms: 2,
+        hint: _hint,
+        result: TableResult(
+          title: 'Practice complete',
+          children: [
+            const Text(
+              'You cleared two rooms. In a full run, survive all 44 cards. Face both cards in the last room.',
+              textAlign: TextAlign.center,
+              style: modalCopy,
+            ),
+            PixelBorderButton(label: 'Main menu', onPressed: _exit),
+            PixelBorderButton(label: 'Try again', onPressed: _practice.start),
+          ],
+        ),
+      ),
     ),
   );
 }

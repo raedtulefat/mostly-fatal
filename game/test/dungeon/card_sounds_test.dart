@@ -1,4 +1,6 @@
 import 'dart:async';
+import 'dart:math' show max;
+import 'dart:typed_data';
 
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/services.dart';
@@ -11,6 +13,19 @@ import 'package:mostly_fatal/game/dungeon/card_sounds.dart';
 import 'package:mostly_fatal/game/dungeon/run.dart';
 
 import 'fixtures.dart';
+
+class _Recorder extends CardSounds {
+  final clips = <String>[];
+
+  @override
+  void play(Map<String, int> sounds) => clips.addAll(sounds.keys);
+}
+
+const _handling = ['pickup', 'table', 'contact', 'reject'];
+
+List<String> _takes(String group) => [
+  for (var i = 1; i <= 4; i++) 'assets/audio/card_${group}_$i.wav',
+];
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -72,18 +87,85 @@ void main() {
     });
   });
 
-  test('only the ten selected card and chip recordings are preloaded', () {
+  test('preload the selected deals, chip and all four handling sets', () {
     expect(
       CardSounds.assets,
       unorderedEquals({
         ...CardSounds.cues(flee, reduced: false).keys,
         ...CardSounds.chipCues(520).keys,
+        for (final group in _handling) ..._takes(group),
       }),
     );
-    expect(CardSounds.assets, hasLength(10));
+    expect(CardSounds.assets, hasLength(26));
+  });
+
+  test('each set cycles independently and avoids back-to-back repeats', () {
+    final audio = _Recorder();
+    for (var i = 0; i < 40; i++) {
+      audio.pickUp();
+      audio.resolve(i.isEven ? MoveKind.equipAndAttack : MoveKind.attack);
+      audio.putBack(durationMs: 215, rejected: true);
+      audio.putBack(durationMs: 215, rejected: false);
+      audio.resolve(MoveKind.equip);
+      audio.resolve(i.isEven ? MoveKind.heal : MoveKind.barehanded);
+      audio.resolve(MoveKind.flee);
+    }
+    expect(audio.clips, hasLength(40 * 7));
+    for (final group in _handling) {
+      final paths = _takes(group);
+      final clips = audio.clips.where(paths.contains).toList();
+      expect(clips, hasLength(group == 'table' ? 160 : 40));
+      for (var i = 0; i < clips.length; i += 4) {
+        expect(clips.sublist(i, i + 4), unorderedEquals(paths));
+        if (i > 0) expect(clips[i], isNot(clips[i - 1]));
+      }
+    }
   });
 
   if (!kIsWeb) {
+    test('bundled takes are distinct with headroom for a quick drop', () async {
+      final peaks = <String, int>{};
+      final recordings = <int>{};
+      for (final group in _handling) {
+        for (final path in _takes(group)) {
+          final wave = await rootBundle.load(path);
+          // The shipped mixes are mono PCM16 with a standard 44-byte header.
+          expect(wave.getUint16(22, Endian.little), 1);
+          expect(wave.getUint16(34, Endian.little), 16);
+          final samples = Int16List.sublistView(wave, 44);
+          expect(recordings.add(Object.hashAll(samples)), isTrue, reason: path);
+          final peak = samples.map((sample) => sample.abs()).reduce(max);
+          expect(peak, greaterThan(0));
+          peaks[group] = max(peaks[group] ?? 0, peak);
+        }
+      }
+      for (final drop in ['table', 'contact', 'reject']) {
+        expect(peaks['pickup']! + peaks[drop]!, lessThan(32768), reason: drop);
+      }
+    });
+
+    testWidgets('quick pickup and drop share a load and both play', (
+      tester,
+    ) async {
+      const channel = MethodChannel('mostly_fatal/card_audio');
+      final calls = <MethodCall>[];
+      tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(channel, (
+        call,
+      ) async {
+        calls.add(call);
+        return null;
+      });
+      final sounds = CardSounds()
+        ..pickUp()
+        ..resolve(MoveKind.heal);
+      await tester.pump();
+      expect(calls.map((c) => c.method), ['load', 'play', 'play']);
+      expect((calls[1].arguments as Map).keys.single, isIn(_takes('pickup')));
+      expect((calls[2].arguments as Map).keys.single, isIn(_takes('table')));
+      sounds.dispose();
+      await tester.pump();
+    });
+
     testWidgets(
       'cold loading is shared, and a cancelled deal never starts later',
       (tester) async {

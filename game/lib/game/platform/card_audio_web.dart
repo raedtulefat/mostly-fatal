@@ -6,7 +6,7 @@ import 'package:web/web.dart' as web;
 
 class CardAudio {
   final _samples = <String, web.AudioBuffer>{};
-  final _voices = <web.AudioBufferSourceNode>[];
+  final _voices = <web.AudioBufferSourceNode>{};
   web.AudioContext? _context;
   static const _gestures = [
     'pointerdown',
@@ -46,12 +46,15 @@ class CardAudio {
   Future<void> play(Map<String, int> cues) async {
     final audio = _context;
     if (audio == null || audio.state != 'running') return;
-    _silence();
     final start = audio.currentTime;
     for (final cue in cues.entries) {
       final clip = _samples[cue.key];
       if (clip == null) continue;
       final voice = audio.createBufferSource()..buffer = clip;
+      voice.onended = ((web.Event _) {
+        _voices.remove(voice);
+        voice.disconnect();
+      }).toJS;
       voice.connect(audio.destination);
       voice.start(start + cue.value / 1000);
       _voices.add(voice);
@@ -60,6 +63,7 @@ class CardAudio {
 
   void _silence() {
     for (final voice in _voices) {
+      voice.onended = null;
       voice.stop();
       voice.disconnect();
     }

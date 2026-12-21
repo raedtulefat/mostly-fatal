@@ -36,9 +36,11 @@ Choose **Settings → Sound → Card and chip sounds** to mute both in runs and 
 
 Each new card uses one of four takes of **Dealer’s flick**. A card carried over to the next room stays silent.
 
+Lifting a card to drag or inspect it plays one soft flick. Putting it back and taking it at the bottom use the same landing sound. A weapon hitting a monster makes a sharper snap. An invalid target gives a short warning, followed by the usual landing as the card returns. Each of these four sounds has four variations. All four play before the set reshuffles, with no immediate repeats.
+
 Tap or flick **Flee** to hear **Red clay** as the chip leaves your hand and lands. A tap lands after 520 ms. A flick lands after 300, 455 or 610 ms, depending on how far you drag it. Holding the chip or cancelling a drag is silent. Once the chip settles, **Old parchment** accompanies the cards sliding back under the pile. With reduced motion, fleeing plays one immediate clack, one slide and one deal.
 
-The card mixes use CC0 recordings by Daniel Tue ([Card Slide](https://myfreesounds.com/sounds/studio-card-slide) and [Deal Tap](https://myfreesounds.com/sounds/studio-deal-tap)), [KevinHilt](https://freesound.org/people/KevinHilt/sounds/196541/) and [Vrymaa](https://freesound.org/people/Vrymaa/sounds/734631/). Red clay layers chip recordings from [Kenney’s Casino Audio](https://cc0-sounds.exi.software/collection/kenney_casinoaudio/) and wooden pieces from [taure](https://freesound.org/people/taure/sounds/555190/) with synthesised resonance. All ten clips are bundled for offline playback.
+The card mixes use CC0 recordings by Daniel Tue ([Card Slide](https://myfreesounds.com/sounds/studio-card-slide) and [Deal Tap](https://myfreesounds.com/sounds/studio-deal-tap)), [KevinHilt](https://freesound.org/people/KevinHilt/sounds/196541/), [Vrymaa](https://freesound.org/people/Vrymaa/sounds/734631/) and [Kenney’s Casino Audio](https://cc0-sounds.exi.software/collection/kenney_casinoaudio/). Red clay combines Kenney’s chip recordings with wooden pieces from [taure](https://freesound.org/people/taure/sounds/555190/). The table, warning and chip sounds also use synthesised resonance. All 26 clips are bundled for offline playback.
 
 ## Gameplay verification
 

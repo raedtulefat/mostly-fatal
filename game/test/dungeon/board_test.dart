@@ -22,9 +22,17 @@ import 'fixtures.dart';
 
 Finder keyed(String name) => find.byKey(ValueKey(name));
 
-class _SoundLog implements CardSounds {
+class _SoundLog extends CardSounds {
   final played = <Map<String, int>>[];
   bool active = false;
+
+  List<String> get handling => [
+    for (final batch in played)
+      for (final cue in batch.entries)
+        if (cue.key.startsWith('assets/audio/card_'))
+          '${cue.key.split('_')[1]}@${cue.value}',
+  ];
+
   @override
   void play(Map<String, int> sounds) {
     active = true;
@@ -156,12 +164,102 @@ void main() {
     await tester.pumpAndSettle();
     expect(log.played, hasLength(1));
     await drag(tester, Spot.second, Spot.first);
-    expect(log.played, hasLength(1));
+    expect(log.handling, ['pickup@0', 'contact@0']);
     await drag(tester, Spot.weapon, Spot.third);
+    expect(log.handling, ['pickup@0', 'contact@0', 'pickup@0', 'contact@0']);
     expect(log.played.last.values, [539, 687, 835]);
-    expect(log.played, hasLength(2));
+    expect(log.played, hasLength(6));
+    await drag(tester, Spot.weapon, Spot.second);
+    expect(log.handling.skip(4), ['pickup@0', 'reject@0', 'table@215']);
     await tester.pumpWidget(const SizedBox.shrink());
     expect(log.active, isFalse);
+  });
+
+  for (final reduced in [false, true]) {
+    testWidgets('only a released invalid target rejects, reduced=$reduced', (
+      tester,
+    ) async {
+      final log = _SoundLog();
+      final session = await mount(
+        tester,
+        const Size(390, 844),
+        sounds: log,
+        reduced: reduced,
+      );
+      final start = tester.getCenter(slot(Spot.first));
+      final held = await tester.startGesture(start);
+      await held.moveBy(const Offset(3, 2));
+      expect(log.handling, isEmpty);
+      await held.moveTo(tester.getCenter(slot(Spot.second)));
+      await held.moveTo(tester.getCenter(slot(Spot.fourth)));
+      await held.moveTo(start);
+      expect(log.handling, ['pickup@0']);
+      await held.up();
+      await tester.pumpAndSettle();
+      final landing = reduced ? 'table@0' : 'table@215';
+      expect(log.handling, ['pickup@0', landing]);
+      log.played.clear();
+
+      final room = tester.widget<DrawPile>(find.byType(DrawPile)).layout;
+      final empty = room.header.bottomCenter;
+      expect(room.at(empty), isNull);
+      await tester.dragFrom(start, empty - start);
+      await tester.pumpAndSettle();
+      expect(log.handling, ['pickup@0', landing]);
+      log.played.clear();
+
+      await drag(tester, Spot.second, Spot.fourth);
+      expect(log.handling, [
+        'pickup@0',
+        'reject@0',
+        reduced ? 'table@120' : 'table@215',
+      ]);
+      log.played.clear();
+      final cancelled = await lift(tester, Spot.first, Spot.second);
+      await tester.tap(slot(Spot.third));
+      await cancelled.cancel();
+      await tester.pumpAndSettle();
+      expect(log.handling, ['pickup@0']);
+      expect(session.moves, isEmpty);
+    });
+  }
+
+  testWidgets('equipping, bare hands and healing all land on the table', (
+    tester,
+  ) async {
+    final log = _SoundLog();
+    final session = await mount(tester, const Size(390, 844), sounds: log);
+    await drag(tester, Spot.second, Spot.bottom);
+    await drag(tester, Spot.first, Spot.weapon);
+    await drag(tester, Spot.fourth, Spot.bottom);
+    expect(session.moves.map((m) => m.kind), [
+      MoveKind.equip,
+      MoveKind.barehanded,
+      MoveKind.heal,
+    ]);
+    expect(log.handling, [
+      for (var i = 0; i < 3; i++) ...['pickup@0', 'table@0'],
+    ]);
+    expect(log.played.last.values, [539, 687, 835]);
+  });
+
+  testWidgets('inspection lifts once, then either returns or takes', (
+    tester,
+  ) async {
+    final log = _SoundLog();
+    await mount(tester, const Size(390, 844), sounds: log);
+    for (final delta in [const Offset(-110, 0), const Offset(0, 145)]) {
+      log.played.clear();
+      await tester.tap(slot(Spot.second));
+      await tester.pumpAndSettle();
+      expect(log.handling, ['pickup@0']);
+      await tester.drag(keyed('inspected-card'), delta);
+      await tester.pumpAndSettle();
+      expect(log.handling, [
+        'pickup@0',
+        delta.dy > 0 ? 'table@0' : 'table@315',
+      ]);
+    }
   });
 
   testWidgets(
@@ -474,9 +572,11 @@ void main() {
   testWidgets(
     'drag down, armed attack, blocked combo, replacement, then attack',
     (tester) async {
+      final log = _SoundLog();
       final session = await mount(
         tester,
         const Size(430, 932),
+        sounds: log,
         deck: () =>
             withOpening(['Longsword', 'Ogre', 'Dagger', 'Skeleton', 'Rat']),
       );
@@ -489,6 +589,7 @@ void main() {
       final old = session.run;
       await drag(tester, Spot.third, Spot.fourth);
       expect(session.run, same(old));
+      expect(log.handling.skip(4), ['pickup@0', 'reject@0', 'table@215']);
       expect(find.textContaining('need two moves'), findsOneWidget);
       await drag(tester, Spot.third, Spot.bottom);
       expect(session.run!.weapon, card('Dagger'));
@@ -1057,15 +1158,19 @@ void main() {
   testWidgets('defeat, scoring and replay on a small landscape screen', (
     tester,
   ) async {
+    final log = _SoundLog();
     final session = await mount(
       tester,
       const Size(568, 280),
+      sounds: log,
       deck: () => withOpening(['Ancient Dragon', 'Ogre']),
     );
     await drag(tester, Spot.first, Spot.bottom);
     expect(session.run!.hp, 6);
     await drag(tester, Spot.second, Spot.bottom);
     expect(find.text('Defeat'), findsOneWidget);
+    expect(log.handling, ['pickup@0', 'table@0', 'pickup@0', 'table@0']);
+    expect(log.active, isTrue);
     expect(find.text('Score -188'), findsOneWidget);
     expect(find.byType(LayeredCard), findsNothing);
     await tester.ensureVisible(keyed('play-again'));
@@ -1080,11 +1185,13 @@ void main() {
     testWidgets('play an entire 44-card run by dragging, bonus=$bonus', (
       tester,
     ) async {
+      final log = _SoundLog();
       final session = await mount(
         tester,
         const Size(393, 852),
         deck: winningDeal,
         reduced: !bonus,
+        sounds: log,
       );
       final visited = <DungeonCard>{};
       for (int i = 0; i < 44; i++) {
@@ -1102,6 +1209,7 @@ void main() {
         final source = Spot
             .values[!bonus && i == 42 ? 1 : run.slots.indexOf(run.cards.first)];
         final c = source.card(run)!;
+        log.played.clear();
         visited.add(c);
         expect(
           find.descendant(of: slot(source), matching: find.byType(LayeredCard)),
@@ -1119,6 +1227,13 @@ void main() {
             await drag(tester, Spot.weapon, source);
           case Encounter.health:
             await drag(tester, source, Spot.bottom);
+        }
+        expect(log.handling, [
+          'pickup@0',
+          c.kind == Encounter.monster ? 'contact@0' : 'table@0',
+        ]);
+        if (!bonus && session.run!.draw.length < run.draw.length) {
+          expect(log.played.last.values, [120]);
         }
       }
       expect(visited, hasLength(44));

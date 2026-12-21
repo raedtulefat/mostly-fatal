@@ -31,7 +31,7 @@ class MainActivity : FlutterActivity() {
 private class CardAudio {
     private val handler = Handler(Looper.getMainLooper())
     private val samples = mutableMapOf<String, Int>()
-    private val streams = mutableListOf<Int>()
+    private val streams = mutableMapOf<Int, Int>()
     private var pool: SoundPool? = null
     private var loading: MethodChannel.Result? = null
 
@@ -77,13 +77,15 @@ private class CardAudio {
                 return
             }
             "play" -> {
-                stop()
                 val start = SystemClock.uptimeMillis()
                 for ((path, ms) in call.arguments<Map<String, Int>>().orEmpty()) {
                     val sample = samples[path] ?: continue
                     handler.postAtTime({
                         val stream = pool?.play(sample, 1f, 1f, 1, 0, 1f) ?: 0
-                        if (stream != 0) streams.add(stream)
+                        if (stream != 0) {
+                            // Keep one voice per take and let different takes overlap.
+                            streams.put(sample, stream)?.let { pool?.stop(it) }
+                        }
                     }, start + ms)
                 }
             }
@@ -96,7 +98,7 @@ private class CardAudio {
 
     private fun stop() {
         handler.removeCallbacksAndMessages(null)
-        for (id in streams) pool?.stop(id)
+        for (id in streams.values) pool?.stop(id)
         streams.clear()
     }
 
