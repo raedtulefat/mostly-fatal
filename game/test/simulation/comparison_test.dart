@@ -135,7 +135,7 @@ void main() {
 
   group('Local simulation evidence', () {
     test(
-      'the saved Classic table shows directions only for variable metrics',
+      'the saved Classic table uses plain arrows only for variable metrics',
       () {
         const dir = '../docs/simulation/baseline';
         final summary = readJson('$dir/summary.json');
@@ -143,14 +143,14 @@ void main() {
         expect(rows.map((r) => r[1]), [
           '',
           '',
-          '⬆️',
-          '⬆️',
-          '⬇️',
-          '⬇️',
-          '⬆️',
-          '⬇️',
-          '⬇️',
-          '⬆️',
+          '↑',
+          '↑',
+          '↓',
+          '↓',
+          '↑',
+          '↓',
+          '↓',
+          '↑',
         ]);
         expect(rows.map((r) => r[2]), [
           '70,000',
@@ -166,7 +166,16 @@ void main() {
         ]);
         final table = indicatorTable(summary);
         expect(table, startsWith('| Metric | Better | Result |'));
-        for (final doc in ['$dir/report.md', '$dir/../findings.md']) {
+        expect(
+          indicatorNotes,
+          startsWith('↑ Higher is better. ↓ Lower is better.'),
+        );
+        expect(indicatorNotes, isNot(contains('\uFE0F')));
+        for (final doc in [
+          '$dir/result.md',
+          '$dir/report.md',
+          '$dir/../findings.md',
+        ]) {
           expect(File(doc).readAsStringSync(), contains(table));
         }
         expect(
@@ -176,13 +185,17 @@ void main() {
         summary['probes']['lostDeals'] = 0;
         expect(indicators(summary).last.last, '—');
         summary['styles'].remove('planner');
-        expect(indicatorTable(summary), isEmpty);
+        final partial = indicators(summary);
+        expect(partial, hasLength(10));
+        expect(partial.take(2), rows.take(2));
+        expect(partial[2].last, '1.79%');
+        expect(partial.skip(3).map((r) => r.last), everyElement('—'));
       },
     );
 
     test('frozen Classic trials, report and independent audit agree', () async {
       const dir = '../docs/simulation/baseline';
-      final config = checked(dir);
+      final config = checkedReport(dir);
       expect(config['variant'], classic);
       expect(config['seeds'], List.generate(10000, (i) => i + 1));
       expect(config['probeSeeds'], hasLength(500));
@@ -223,6 +236,43 @@ void main() {
     });
 
     test(
+      'a mechanic report keeps the Classic rows with its own results',
+      () async {
+        final tmp = Directory.systemTemp.createTempSync('mechanic-report-');
+        addTearDown(() => tmp.deleteSync(recursive: true));
+        final dir = '${tmp.path}/sample';
+        await cli.run(
+          cli.Arguments([
+            '--out=$dir',
+            '--variant=fixture',
+            '--change=Test the report with a smaller sample',
+            '--seeds=1,2,51',
+            '--styles=planner,stand',
+            '--probe-seeds=0',
+            '--jobs=1',
+          ]),
+        );
+        expect(checkedReport(dir)['variant'], 'fixture');
+        final result = File('$dir/result.md').readAsStringSync();
+        expect(result, contains('Test the report with a smaller sample'));
+        expect(result, contains('| Games simulated |  | 6 |'));
+        expect(result, contains('| Unique shuffles |  | 3 |'));
+        expect(
+          result,
+          contains('| Losses reversible by changing one move | ↑ | — |'),
+        );
+        expect(result, contains(indicatorTable(readJson('$dir/summary.json'))));
+        Iterable<String> structure(String report) => const LineSplitter()
+            .convert(report)
+            .where((line) => line.startsWith('|'))
+            .map((line) => line.split('|').take(3).join('|'));
+        final reference = File('../docs/simulation/baseline/result.md')
+            .readAsStringSync();
+        expect(structure(result), structure(reference));
+      },
+    );
+
+    test(
       'run, verify, compare, refuse overwrite and reject damaged archives',
       () async {
         final tmp = Directory.systemTemp.createTempSync(
@@ -250,6 +300,15 @@ void main() {
         expect(html, isNot(contains('/*DATA*/')));
         expect(html, contains('Gameplay review'));
         await expectLater(cli.run(options), throwsStateError);
+        final report = File('$dir/result.md');
+        final saved = report.readAsStringSync();
+        report.deleteSync();
+        expect(() => checkedReport(dir), throwsStateError);
+        await expectLater(compare(dir, dir), throwsStateError);
+        report.writeAsStringSync(saved.replaceFirst('| 21 |', '| 22 |'));
+        expect(() => checkedReport(dir), throwsStateError);
+        await expectLater(compare(dir, dir), throwsStateError);
+        report.writeAsStringSync(saved);
         final flag = File('$dir/INCOMPLETE')..writeAsStringSync('test');
         await expectLater(compare(dir, dir), throwsStateError);
         flag.deleteSync();
@@ -272,6 +331,7 @@ void main() {
         throwsStateError,
       );
       expect(File('$dir/INCOMPLETE').readAsStringSync(), contains('workers'));
+      expect(File('$dir/result.md').existsSync(), isFalse);
       expect(() => checked(dir), throwsStateError);
     });
   });

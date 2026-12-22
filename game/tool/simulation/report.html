@@ -50,6 +50,7 @@ select{min-height:44px}#ending{margin-top:8px}
 #indicators summary{cursor:pointer;font:22px Georgia,serif;color:var(--gold)}
 #indicators table{white-space:normal;margin:12px 0}
 #indicators :is(th,td):nth-child(2){text-align:center}
+#indicators td:nth-child(2){font:700 17px var(--mono);color:var(--gold)}
 #indicators :is(th,td):last-child{white-space:nowrap}
 @media(max-width:480px){#indicators :is(th,td){padding:8px 4px}#indicators td{font-size:14px}}
 </style>
@@ -144,6 +145,7 @@ if(data.indicators.length){
   for(const values of data.indicators){
     const row=$('indicatorRows').insertRow();
     for(const value of values) row.insertCell().textContent=value;
+    if(values[1]) row.cells[1].setAttribute('aria-label',values[1]==='↑'?'Higher is better':'Lower is better');
   }
   $('indicatorNotes').textContent=data.indicatorNotes;
   $('indicators').hidden=false;

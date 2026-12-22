@@ -16,63 +16,113 @@ int _repeatFlees(Json style) => (style['fleeStreak'] as List)
     .skip(3)
     .fold<int>(0, (n, x) => n + (x as int));
 
-// Both renderers use the same figures. Never silently substitute a different
-// controller when a custom run excludes the room planner.
+// Every test uses the same ten rows. A custom run can omit the planner,
+// in which case its measurements are unavailable for that run.
 List<List<String>> indicators(Json summary) {
   final Json styles = summary['styles'];
   final Json? planner = styles[Style.planner.name];
-  if (planner == null) return [];
   final int n = summary['deals'];
-  final Json totals = planner['totals'],
-      last = planner['rooms'].last,
-      probes = summary['probes'];
+  final Json probes = summary['probes'];
+  String measured(String Function(Json) value) =>
+      planner == null ? '—' : value(planner);
   final best = styles.values
       .map<int>((s) => s['wins'])
       .reduce((a, b) => a > b ? a : b);
   return [
     ['Games simulated', '', _count(summary['runs'])],
     ['Unique shuffles', '', _count(n)],
-    ['Best tested strategy win rate', '⬆️', _rate(best, n)],
+    ['Best tested strategy win rate', '↑', _rate(best, n)],
     [
       'Average rooms cleared',
-      '⬆️',
-      '${_fixed(planner['means']['cleared'])} of ${planner['rooms'].length}',
+      '↑',
+      measured(
+        (p) => '${_fixed(p['means']['cleared'])} of ${p['rooms'].length}',
+      ),
     ],
-    ['Fled when allowed', '⬇️', _rate(totals['fled'], totals['canFlee'])],
+    [
+      'Fled when allowed',
+      '↓',
+      measured((p) => _rate(p['totals']['fled'], p['totals']['canFlee'])),
+    ],
     [
       'Weapon unable to attack',
-      '⬇️',
-      _rate(totals['locked'], totals['armedVisits']),
+      '↓',
+      measured((p) => _rate(p['totals']['locked'], p['totals']['armedVisits'])),
     ],
-    ['Reached the final room', '⬆️', _rate(last['reached'], n)],
-    ['Repetitive fleeing', '⬇️', _rate(_repeatFlees(planner), n)],
+    [
+      'Reached the final room',
+      '↑',
+      measured((p) => _rate(p['rooms'].last['reached'], n)),
+    ],
+    ['Repetitive fleeing', '↓', measured((p) => _rate(_repeatFlees(p), n))],
     [
       'Impossible-to-survive final rooms',
-      '⬇️',
-      _rate(last['trapped'], last['reached']),
+      '↓',
+      measured(
+        (p) => _rate(p['rooms'].last['trapped'], p['rooms'].last['reached']),
+      ),
     ],
     [
       'Losses reversible by changing one move',
-      '⬆️',
-      _rate(probes['rescuedDeals'], probes['lostDeals']),
+      '↑',
+      measured((_) => _rate(probes['rescuedDeals'], probes['lostDeals'])),
     ],
   ];
 }
 
 const indicatorNotes =
-    '⬆️ Higher is better. ⬇️ Lower is better. Blank cells mark fixed sample sizes. '
+    '↑ Higher is better. ↓ Lower is better. Blank cells mark fixed sample sizes. '
     'Arrows show design preferences. The last seven rows use the room planner. '
     'Repetitive fleeing means fleeing in at least three successive room numbers. '
-    'The last row uses sampled losses only. A dash means no eligible observations.';
+    'The last row uses sampled losses only. A dash means no measurement was available.';
 
 String indicatorTable(Json summary) {
   final rows = indicators(summary);
-  if (rows.isEmpty) return '';
   return [
     '| Metric | Better | Result |',
     '| --- | :---: | ---: |',
     for (final row in rows) '| ${row.join(' | ')} |',
   ].join('\n');
+}
+
+// Keep the short report independent of commentary and the detailed review.
+// Its inputs have already been checked against the archived games.
+String resultMarkdown(Json input, Json summary) {
+  String line(String text) =>
+      const HtmlEscape(HtmlEscapeMode.element)
+          .convert(text.trim().replaceAll(RegExp(r'\s+'), ' '));
+  final isClassic = input['variant'] == classic;
+  final title = isClassic ? 'Classic v1' : line(input['variant']);
+  final change = isClassic
+      ? 'Original deck and rules from v0.0.1124, before the new mechanic tests.'
+      : line(input['change']);
+  final Json probes = summary['probes'];
+  return '''# $title · Gameplay result
+
+$change
+
+${indicatorTable(summary)}
+
+$indicatorNotes
+
+**Play styles** ${input['styles'].length} · **Deals tested for alternative moves** ${_count(probes['deals'])} · **Sampled losses** ${_count(probes['lostDeals'])}
+''';
+}
+
+void verifyResult(String dir, Json input) {
+  final result = File('$dir/result.md');
+  require(result.existsSync(), 'Missing required result.md in $dir.');
+  final expected = resultMarkdown(input, readJson('$dir/summary.json'));
+  require(
+    result.readAsStringSync().replaceAll('\r\n', '\n') == expected,
+    'The result.md report in $dir does not match its verified run.',
+  );
+}
+
+Json checkedReport(String dir) {
+  final input = checked(dir);
+  verifyResult(dir, input);
+  return input;
 }
 
 String markdown(Json input, Json summary) {
@@ -83,7 +133,10 @@ String markdown(Json input, Json summary) {
 $n distinct shuffles · ${summary['runs']} simulated games · ${input['protocol']}
 
 All styles face the same deals. Both kinds of victory count as wins. These are simulated results. Only the room planner determines the balance index. Test enjoyment with people.
-${table.isEmpty ? '' : '\n$table\n\n$indicatorNotes\n'}
+
+$table
+
+$indicatorNotes
 
 | Style | Wins | Bonus included | Losses | Win rate | 95% Wilson interval | Rooms cleared | Damage | Blocked damage | Healing | Flees |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
@@ -162,4 +215,5 @@ void reports(String dir, Json input) {
   File('$dir/report.html')
       .writeAsStringSync(html.replaceFirst('/*DATA*/', data));
   File('$dir/report.md').writeAsStringSync(markdown(input, summary));
+  File('$dir/result.md').writeAsStringSync(resultMarkdown(input, summary));
 }

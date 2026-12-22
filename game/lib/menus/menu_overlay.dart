@@ -19,11 +19,10 @@ import 'package:mostly_fatal/ui/modal.dart';
 import 'package:mostly_fatal/ui/pixel/pixel_border_button.dart';
 
 const String _kTestHubFocusText =
-    'Play a full run. Note the first room where your choice felt obvious. '
-    'What would have made you stop and think?';
+    'Play a full run. Which room made you change your plan? '
+    'What did you do differently?';
 const String _kQaPromptFallbackText =
-    'When did you last hesitate before fleeing? '
-    'At the end, would you deal again?';
+    'Which move would you take back? Would you deal again?';
 
 class MenuOverlay extends StatefulWidget {
   const MenuOverlay({

@@ -45,6 +45,10 @@ The [playable engine](../game/lib/game/dungeon/run.dart) now deals four cards an
 
 ## Requirements and decisions
 
+### Required results for each mechanic test
+
+Save a separate `result.md` for every new mechanic test following the [reporting procedure](../docs/simulation/README.md#required-mechanic-report). Use the exact [Classic v1 table](../docs/simulation/baseline/result.md) with the same three columns, ten rows, order, blank sample-size directions and plain ↑ and ↓ glyphs. Report each run's own values. Keep the original v0.0.1124 measurements intact and present paired comparisons outside the table.
+
 ### Confirmed reference and rules
 
 Start with the 52-card source deck. Remove the jack, queen, king and ace of both hearts and diamonds. These eight cards have no role in the game. The 44 remaining slots map to the following illustrated deck.

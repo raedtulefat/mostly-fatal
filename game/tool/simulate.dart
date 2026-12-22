@@ -21,7 +21,8 @@ dart tool/simulate.dart compare REFERENCE CANDIDATE [--out=NEW_FILE]
 
 Quick uses 100 deals, standard 1,000 and full 10,000. Explicit decimal
 seeds replace size and start. Probes cover 5% of planner deals by default.
-The simulator plays and verifies each deal twice in total.''';
+Every verified run produces a required ten-row result.md. Verify and compare
+check it against the recorded results.''';
 
 class Arguments {
   final List<String> positional = [];
@@ -134,9 +135,12 @@ Future<void> run(Arguments args) async {
     await generate(dir, config, jobs);
     final verified = await verify(dir, config, jobs);
     reports(dir, config);
+    verifyResult(dir, config);
     writeJson('$dir/verification.json', verified);
     marker.deleteSync();
-    stdout.writeln('Verified ${verified['runsReplayed']} games in $dir.');
+    stdout.writeln(
+      'Verified ${verified['runsReplayed']} games. Saved $dir/result.md',
+    );
   } catch (error, stack) {
     marker.writeAsStringSync('$error\n$stack');
     rethrow;
@@ -159,14 +163,14 @@ Future<void> main(List<String> argv) async {
         args.output(await compare(paths.first, paths.last));
       case 'verify':
         args.check(1, ['jobs']);
-        final config = checked(paths.single);
+        final config = checkedReport(paths.single);
         final result = await verify(
           paths.single,
           config,
           args.number('jobs', 4),
         );
         stdout.writeln(
-          'Verified ${result['runsReplayed']} games and all sampled choices.',
+          'Verified ${result['runsReplayed']} games, all sampled choices and result.md.',
         );
       case 'probe':
       case 'replay':

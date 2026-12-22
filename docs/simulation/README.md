@@ -46,6 +46,14 @@ Every run writes to a **fresh** directory. With no `--out` the tool creates a ti
 | `--jobs=4` | One to eight workers. Work finishes in parallel but evidence stays in seed order. |
 | `--variant=NAME --change=DESCRIPTION` | Identify and describe an implemented candidate. These flags label evidence. They never edit the game or inject a rule. |
 
+## Required mechanic report
+
+Every new mechanic test must save its own `result.md`. The simulator generates it in the run's output directory after replaying the games. Include the table when sharing the results. Keep the original [Classic v1 report](baseline/result.md) as the pre-change reference.
+
+- Copy the **Metric**, **Better**, **Result** layout and all ten row labels in the same order. Leave the first two **Better** cells blank. Keep the plain ↑ and ↓ glyphs fixed as design goals, regardless of which way a measurement moved.
+- Use the current run's measurements. A dash (—) marks an unavailable measurement. For example, a test without one-move probes still includes the last row. Put comparisons, extra metrics and human playtest notes outside the table.
+- Save each experiment in a fresh directory and keep its report with the evidence. Both `verify` and `compare` check the required report against the recorded run. A missing or altered report blocks scoring.
+
 ## Evaluate an approved change
 
 1. Keep the archived Classic results unchanged. Start a separate candidate build with one clearly described gameplay difference. Use a different experiment for each hypothesis.
@@ -55,10 +63,11 @@ Every run writes to a **fresh** directory. With no `--out` the tool creates a ti
 ```sh
 # Run from the candidate checkout after making the intended change.
 ref=../docs/simulation/baseline
-out=build/simulation/candidate-01
+out=../docs/simulation/experiments/candidate-01
 dart tool/simulate.dart run --size=full --out="$out" \
   --variant=candidate-01 --change="Describe the exact change here"
-dart tool/simulate.dart compare "$ref" "$out" --out=build/simulation/difference.json
+dart tool/simulate.dart verify "$out"
+dart tool/simulate.dart compare "$ref" "$out" --out="$out/comparison.json"
 ```
 
 A changed mechanical slot or engine source cannot silently replace Classic. The comparison reports power changes by slot and records the old and new engine identifiers for a rule change. Describe any rule edits in ordinary language with `--change`. A different card count or incompatible slot kinds require a new pairing protocol. Keep v1 intact when adding cards. Future mechanics that change the number of moves, room structure, combat arithmetic or visibility may also need new policies, measurements and an audit before scoring. Replay and verify from the matching engine and simulator revision. Compare already verified archives without executing the previous engine.

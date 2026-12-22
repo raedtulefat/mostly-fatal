@@ -4,6 +4,7 @@ import 'dart:convert';
 import 'archive.dart';
 import 'deals.dart';
 import 'metrics.dart';
+import 'report.dart' show checkedReport;
 import 'statistics.dart';
 
 bool _same(Object? a, Object? b) => jsonEncode(a) == jsonEncode(b);
@@ -134,7 +135,7 @@ Json _change(double? from, double? to) => {
 };
 
 Future<Json> compare(String reference, String candidate) async {
-  final a = checked(reference), b = checked(candidate);
+  final a = checkedReport(reference), b = checkedReport(candidate);
   final changes = differences(a, b);
   final left = _Side(), right = _Side();
   final first = StreamIterator(rows(reference)),
