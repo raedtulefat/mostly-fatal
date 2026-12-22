@@ -19,11 +19,11 @@ import 'package:mostly_fatal/ui/modal.dart';
 import 'package:mostly_fatal/ui/pixel/pixel_border_button.dart';
 
 const String _kTestHubFocusText =
-    'Open How to Play in Safari. Listen for four cards, then drag the '
-    'Longsword onto the Ogre and listen for the hit.';
+    'In Practice, drop the Longsword on the Apple, then on the Ogre. '
+    'Listen for the warning and landing, then a sharper hit.';
 const String _kQaPromptFallbackText =
-    'Switch tabs and come back. Lift a card and put it back. '
-    'Listen for both sounds.';
+    'Lift a card and put it back a few times. Drag it to the bottom. '
+    'Listen for small changes in the same landing sound.';
 
 class MenuOverlay extends StatefulWidget {
   const MenuOverlay({
