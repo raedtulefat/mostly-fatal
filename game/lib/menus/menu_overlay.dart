@@ -19,11 +19,11 @@ import 'package:mostly_fatal/ui/modal.dart';
 import 'package:mostly_fatal/ui/pixel/pixel_border_button.dart';
 
 const String _kTestHubFocusText =
-    'In Practice, drop the Longsword on the Apple, then on the Ogre. '
-    'Listen for the warning and landing, then a sharper hit.';
+    'Play a full run. Note the first room where your choice felt obvious. '
+    'What would have made you stop and think?';
 const String _kQaPromptFallbackText =
-    'Lift a card and put it back a few times. Drag it to the bottom. '
-    'Listen for small changes in the same landing sound.';
+    'When did you last hesitate before fleeing? '
+    'At the end, would you deal again?';
 
 class MenuOverlay extends StatefulWidget {
   const MenuOverlay({

@@ -127,7 +127,7 @@ Suppose you have **3 HP**, no usable weapon, a Zombie (5) and Cheese (3). Fight 
 
 ## Decisions to review
 
-The playable build uses the proposed defaults above. Their implementation leaves them open for review. The [open questions before calibration](../specs/202612181949-mostly-fatal-balance-formula-and-100-baseline.md#open-questions-before-calibration) cover the rules that affect survival. Follow each topic below to review the proposed answer.
+The playable build uses the proposed defaults above. The [Classic snapshot](simulation/baseline/classic.md) records them for comparison. These decisions remain open for review.
 
 | Topic | Still to confirm for Mostly Fatal |
 | --- | --- |
@@ -137,7 +137,7 @@ The playable build uses the proposed defaults above. Their implementation leaves
 | [Fleeing](#fleeing) | Timing, return order, cost and restrictions near the end of the deck |
 | [Player score](#scoring-a-run) | Whether to adopt the scoring system and how to handle its edge cases |
 
-The [planned balance calculation](../specs/202612181949-mostly-fatal-balance-formula-and-100-baseline.md#proposed-calculation) compares win rates across many runs. Its 100% reference is independent of the points you earn in one run. The reference win rate is unmeasured.
+The [balance calculation](../specs/202612181949-mostly-fatal-balance-formula-and-100-baseline.md#proposed-calculation) compares win rates across many runs. In the [Classic baseline](simulation/findings.md), the simulated room planner won 1,010 of 10,000 deals (10.10%). This sets the 100% reference for future comparisons. The points you earn in a single run are separate.
 
 ## Origins and differences
 
@@ -153,6 +153,7 @@ When a decision is confirmed, update its rule and example here, remove the resol
 
 | Date | Edition | Change |
 | --- | --- | --- |
+| 22 December 2026 | v1.2 | Linked the first measured Classic baseline. All rules and pending decisions remain as before. |
 | 19 December 2026 | v1.2 | Added card flips, directional swipes and the shared bottom drop area. Clarified that an armed attack starts with the weapon. |
 | 19 December 2026 | v1.1 | Added the drag and tap controls, both third moves in the opening, local resume, practice and the scoring choices used for playtesting. |
 | 18 December 2026 | v1.0 | Collected confirmed mechanics, worked through the opening and ending, and linked the pending decisions to the balance plan. |

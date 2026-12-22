@@ -1,0 +1,280 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mostly Fatal · Gameplay review</title>
+<style>
+:root{--bg:#191716;--ink:#fff1d6;--muted:#cabba2;--line:#51443a;--gold:#fcc677;--green:#91d9b2;--red:#fa9980;--panel:#262220;--mono:ui-monospace,Menlo,monospace}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,sans-serif;font-variant-numeric:tabular-nums}
+main,header{max-width:1180px;margin:auto;padding:28px clamp(16px,4vw,48px)}
+header{display:flex;align-items:center;justify-content:space-between;gap:14px;border-bottom:1px solid var(--line)}
+.brand{font:bold 24px Georgia,serif;letter-spacing:-.6px}.brand span,.kicker{color:var(--gold)}
+.kicker,th{font:600 11px/1.45 var(--mono);letter-spacing:1px;text-transform:uppercase}
+nav{display:flex;gap:4px;flex-wrap:wrap}button,select{font:inherit;color:var(--ink);border:1px solid var(--line);background:#332d28;border-radius:7px;padding:10px 14px;cursor:pointer;max-width:100%}
+button:focus-visible,select:focus-visible{outline:3px solid var(--green);outline-offset:2px}
+button:hover,select:hover{border-color:var(--gold)}button:disabled{opacity:.42;cursor:default}
+nav button{border-color:transparent;background:none;font-size:14px}button[aria-pressed=true],.accent{color:#2a1e17;background:var(--gold);border-color:var(--gold);font-weight:650}
+h1,h2,h3,p{margin:0}h1,h2,h3{font-family:Georgia,serif;font-weight:normal;line-height:1.13;letter-spacing:-.02em}
+h1{font-size:clamp(34px,4vw,52px);margin:8px 0}h2{font-size:27px;margin-bottom:8px}h3{font-size:22px}
+p,small,footer{color:var(--muted);line-height:1.55}small,footer{font-size:13px}strong{color:var(--ink)}
+#intro{margin:0 0 28px}.strip,.split,.cards{display:grid;gap:14px}.strip,.cards{grid-template-columns:repeat(4,minmax(0,1fr))}
+.split{grid-template-columns:repeat(2,minmax(0,1fr))}.split>*{min-width:0}
+.panel,.metric{background:var(--panel);border:1px solid #443a34;border-radius:14px;padding:clamp(15px,2.1vw,26px)}
+.panel,.split,.strip{margin-bottom:18px}.split .panel{margin:0}.metric .number{font:clamp(28px,3.6vw,44px) Georgia,serif;color:var(--gold);margin:5px 0}
+.row{display:flex;justify-content:space-between;align-items:center;gap:14px;flex-wrap:wrap}
+.scroll{overflow-x:auto}table{border-collapse:collapse;width:100%;white-space:nowrap;text-align:right;margin-top:14px}td,th{padding:10px 12px;border-bottom:1px solid var(--line)}th{color:var(--muted)}
+td:first-child,th:first-child{text-align:left;padding-left:1px}td:last-child,th:last-child{padding-right:2px}tbody tr:last-child td{border:0}tr.selected{color:var(--gold);background:#392f25}
+td button{display:block;text-align:left;width:100%;background:none;border:1px solid transparent;padding:6px}
+.track{height:7px;border-radius:5px;background:#493e35;overflow:hidden}.bar{height:100%;background:var(--gold)}.green{color:var(--green)}.red{color:var(--red)}.gold{color:var(--gold)}
+.rates{display:grid;gap:15px;margin:18px 0}.rates strong{font:600 15px var(--mono)}.rates .row{margin-bottom:5px;font-size:14px}
+#chart{height:215px;display:flex;gap:5px;margin:22px 0 0}.column{flex:1;min-width:0;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;font:12px var(--mono);background:none;border:0;padding:0 1px;color:var(--muted);gap:10px}
+.column i{background:#7aba9a;width:100%;border-radius:4px 4px 0 0}.column:hover i,.column.active i{background:var(--gold)}.column.active{color:var(--gold)}
+#detail{padding:12px 0 0;border-top:1px solid var(--line);min-height:52px}.roomValue{font:11px var(--mono)}
+.reading{max-width:78ch}.aside{border-left:3px solid var(--gold);padding-left:17px;margin:18px 0}
+#record{max-width:100%;width:440px}.cards{margin:16px auto;max-width:725px}.card{min-height:152px;border:1px solid #756249;background:linear-gradient(#443b32,#302821);border-radius:10px;box-shadow:0 3px 0 #161312;display:flex;flex-direction:column;justify-content:space-between;padding:14px;text-align:left;gap:12px}
+.card b{font:32px Georgia,serif}.card em{font:17px/1.2 Georgia,serif;color:var(--ink);overflow-wrap:anywhere}.card small{font:11px var(--mono);text-transform:uppercase;color:inherit}
+.card.target{border:2px solid var(--gold);transform:translateY(-5px);box-shadow:0 5px 0 #765329}.empty{background:none;border:1px dashed var(--line);box-shadow:none}
+input{accent-color:var(--gold);width:100%;margin:14px 0}.steps{display:flex;gap:10px;margin-top:8px;align-items:center}.steps span{flex:1;text-align:center;font:14px var(--mono)}
+#tabletop{background:radial-gradient(ellipse at 50% 30%,#41362e,#251f1b 75%)}#equipment,#action{text-align:center;margin:12px 0}#action{color:var(--gold);line-height:1.4}
+footer{padding:14px 0;border-top:1px solid var(--line)}[hidden]{display:none!important}
+@media(max-width:760px){header{align-items:start;flex-direction:column;padding-top:18px;padding-bottom:14px}main{padding-top:20px}.strip,.cards{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.split{grid-template-columns:1fr}.card{min-height:112px;padding:10px;gap:6px}.card em{font-size:16px}.card b{font-size:24px}#chart{gap:3px;height:160px}.roomValue{display:none}nav button,button,select{padding:9px 10px}td,th{padding:8px 10px}.metric{padding:14px}.kicker{font-size:10px}.panel{margin-bottom:14px}h2{font-size:24px}#detail{min-height:70px}}
+select{min-height:44px}#ending{margin-top:8px}
+@media(max-width:600px){
+ #choices table{white-space:normal;font-size:14px;table-layout:fixed}
+ #choices th:not(:first-child):not(:last-child),#choices td:not(:first-child):not(:last-child){display:none}
+ #choices td:first-child,#choices th:first-child{width:60%}
+ #choices td:last-child,#choices th:last-child{width:40%}
+ #choices tr.selected td:first-child{padding-left:4px}
+ #record{font-size:16px}
+}
+#indicators summary{cursor:pointer;font:22px Georgia,serif;color:var(--gold)}
+#indicators table{white-space:normal;margin:12px 0}
+#indicators :is(th,td):nth-child(2){text-align:center}
+#indicators :is(th,td):last-child{white-space:nowrap}
+@media(max-width:480px){#indicators :is(th,td){padding:8px 4px}#indicators td{font-size:14px}}
+</style>
+<header>
+  <div class="brand"><span>♦</span> Mostly Fatal</div>
+  <nav aria-label="Review">
+    <button data-page="overview" aria-pressed="true">Play styles</button>
+    <button data-page="rooms" aria-pressed="false">Rooms</button>
+    <button data-page="replays" aria-pressed="false">Replays</button>
+  </nav>
+</header>
+<main>
+  <div id="intro">
+    <div class="kicker" id="variant"></div>
+    <h1 id="title">Gameplay review</h1>
+    <p id="scope"></p>
+  </div>
+  <section id="overview">
+    <details class="panel" id="indicators" hidden>
+      <summary>Results and improvement goals</summary>
+      <table>
+        <thead><tr><th scope="col">Metric</th><th scope="col">Better</th><th scope="col">Result</th></tr></thead>
+        <tbody id="indicatorRows"></tbody>
+      </table>
+      <small id="indicatorNotes"></small>
+    </details>
+    <div class="strip" id="stats"></div>
+    <div class="panel">
+      <h2>Same shuffles, different choices</h2>
+      <p>Select a play style to update the figures. The room planner sets the reference.</p>
+      <div class="scroll"><table>
+        <thead><tr><th>Play style</th><th>Wins</th><th>Win rate</th><th>Rooms cleared</th><th>Flees</th><th>HP blocked</th><th>HP healed</th></tr></thead>
+        <tbody id="players"></tbody>
+      </table></div>
+      <p class="aside" id="explain"></p>
+      <div class="row"><small>Rooms, flees, damage prevented and healing are averages per game.</small><button data-goto="rooms">Inspect rooms →</button></div>
+    </div>
+    <div class="split">
+      <div class="panel"><h2>Where play repeats</h2><div id="repetition" class="rates"></div><small>Repeated play compares consecutive cleared rooms, even across a retreat. A direct weapon attack counts as equipping and attacking.</small></div>
+      <div class="panel"><h2>Room for choice</h2><div id="exits" class="rates"></div><small>Consider every way to survive the four visible cards without fleeing. Collapse equivalent results and weaker outcomes with the same carry. Count the replacement deal as a new visit.</small></div>
+    </div>
+    <div class="panel" id="branch"></div>
+  </section>
+  <section id="rooms" hidden>
+    <div class="panel">
+      <div class="row"><h2>How far did they get?</h2><select id="style" aria-label="Play style"></select></div>
+      <p>Share of all runs reaching each room. Select a bar for details.</p>
+      <div id="chart"></div><p id="detail" aria-live="polite"></p>
+      <div class="scroll"><table>
+        <thead><tr><th>Room</th><th>Reached</th><th>Entry HP</th><th>Fled</th><th>Weapon locked</th><th>Deaths</th><th>Trapped</th><th>Death rate</th></tr></thead>
+        <tbody id="progress"></tbody>
+      </table></div>
+      <small>Death rate uses arrivals. Trapped counts arrivals or replacements with no surviving line and no legal flee. Weapon lock uses armed visits with at least one monster.</small>
+    </div>
+    <div class="split">
+      <div class="panel"><h2>What was dealt first?</h2><p>Opening hand before any retreat. Each row is a separate group of deals.</p>
+        <div class="scroll"><table><thead><tr><th>First four</th><th>Deals</th><th>Wins</th><th>Win rate</th></tr></thead><tbody id="mix"></tbody></table></div>
+        <small>M = monster · W = weapon · H = health</small>
+      </div>
+      <div class="panel"><h2>Most common sequences</h2><p>Order of play in cleared, full rooms.</p><div id="patterns" class="rates"></div><small>Heal includes discarded items. An identical sequence can involve different cards or consequences.</small></div>
+    </div>
+  </section>
+  <section id="replays" hidden>
+    <div class="panel">
+      <div class="row"><h2>Recorded decisions</h2><select id="record" aria-label="Recorded example"></select></div>
+      <p id="ending"></p>
+      <div id="switch" hidden style="margin-top:12px">
+        <button id="original">Original</button>
+        <button id="alternate">Winning alternative</button>
+      </div>
+    </div>
+    <div class="panel" id="tabletop">
+      <div class="row"><strong id="where"></strong><span id="hp"></span></div>
+      <div class="cards" id="cards"></div><p id="equipment"></p>
+      <h2 id="action" aria-live="polite"></h2><p id="context" style="text-align:center"></p>
+      <input type="range" id="step" min="1" aria-label="Recorded action">
+      <div class="steps"><button id="prev">← Back</button><span id="index"></span><button id="next" class="accent">Next →</button></div>
+    </div>
+    <div class="panel" id="choices" hidden><h2>One move changed the ending</h2>
+      <p>Each branch starts here, then the same planner finishes the deal. The highlighted row is the path on screen.</p>
+      <div class="scroll"><table><thead><tr><th>First move</th><th>Rooms</th><th>HP</th><th>Ending</th></tr></thead><tbody id="branches"></tbody></table></div>
+    </div>
+  </section>
+  <footer>Simulated games measure the consequences of choices. Ask players where they lost interest and whether they would play another run. These results cannot measure enjoyment.</footer>
+</main>
+<script>
+'use strict';
+const data=/*DATA*/;
+const $=id=>document.getElementById(id);
+const {summary,records,styles,slots,names}=data, n=summary.deals;
+if(data.indicators.length){
+  for(const values of data.indicators){
+    const row=$('indicatorRows').insertRow();
+    for(const value of values) row.insertCell().textContent=value;
+  }
+  $('indicatorNotes').textContent=data.indicatorNotes;
+  $('indicators').hidden=false;
+}
+const fmt=x=>x.toLocaleString('en-US'), avg=x=>x.toFixed(2);
+const pct=(x,y)=>y?(100*x/y).toFixed(1)+'%':'—';
+const esc=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;');
+const metric=(name,value,detail)=>`<div class="metric"><div class="kicker">${name}</div><div class="number">${value}</div><small>${detail}</small></div>`;
+const rate=(label,num,den,color='gold')=>`<div><div class="row"><span>${label}</span><strong>${pct(num,den)}</strong></div><div class="track"><div class="bar" style="width:${den?100*num/den:0}%;background:var(--${color})"></div></div><small>${fmt(num)} / ${fmt(den)}</small></div>`;
+let style=styles.planner?'planner':Object.keys(styles)[0], room=1;
+$('variant').textContent=data.variant==='classic-v1'?'Classic · Baseline 01':data.variant;
+$('scope').textContent=`${fmt(n)} different shuffles · ${fmt(summary.runs)} simulated games`+(data.change?' · '+data.change:'');
+$('style').replaceChildren(...Object.entries(styles).map(([id,[name]])=>new Option(name,id)));
+function show(id){
+  for(const section of document.querySelectorAll('main>section')) section.hidden=section.id!==id;
+  for(const b of document.querySelectorAll('[data-page]')) b.setAttribute('aria-pressed',String(b.dataset.page===id));
+  $('title').textContent={overview:'Gameplay review',rooms:'Room by room',replays:'Follow a deal'}[id];
+  window.scrollTo(0,0);
+}
+for(const b of document.querySelectorAll('[data-page],[data-goto]')) b.onclick=()=>show(b.dataset.page||b.dataset.goto);
+function update(id){
+  style=id;
+  const s=summary.styles[style],t=s.totals;
+  $('style').value=style;
+  $('stats').innerHTML=metric('Win rate',avg(s.winPercent)+'%',`${fmt(s.wins)} wins · ${fmt(s.outcomes.bonusVictory)} bonus`)
+    +metric('Reached last room',pct(s.rooms[14].reached,n),`${fmt(s.rooms[14].deaths)} died there`)
+    +metric('Fled when allowed',pct(t.fled,t.canFlee),`${avg(s.means.fled)} per game`)
+    +metric('Weapon locked',pct(t.locked,t.armedVisits),'Armed visits with monsters');
+  $('explain').textContent=styles[id][0]+' · '+styles[id][1]+` Win rate, 95% Wilson interval ${s.wilson95.map(avg).join('–')}%.`;
+  $('players').innerHTML=Object.entries(summary.styles).map(([key,r])=>`<tr class="${style===key?'selected':''}">
+    <td><button data-style="${key}" aria-pressed="${key===style}">${esc(styles[key][0])}</button></td><td>${fmt(r.wins)}</td>
+    <td>${avg(r.winPercent)}%</td>${['cleared','fled','prevented','healed'].map(f=>`<td>${avg(r.means[f])}</td>`).join('')}</tr>`).join('');
+  for(const b of document.querySelectorAll('[data-style]')) b.onclick=()=>{update(b.dataset.style);document.querySelector('button[data-style="'+style+'"]').focus({preventScroll:true})};
+  $('repetition').innerHTML=rate('Fled in 3+ successive rooms',s.fleeStreak.slice(3).reduce((a,b)=>a+b,0),n)
+    +rate('Same three actions in order',s.acrossRepeated,s.acrossPairs)
+    +rate('Carried one card 3+ times',s.threeCarries,n)
+    +rate('Healing capacity wasted',t.wasted,t.healed+t.wasted,'red');
+  $('exits').innerHTML=rate('Multiple surviving exits',t.multipleExits,t.fullVisits,'green')
+    +rate('One surviving exit',t.singleExit,t.fullVisits)
+    +rate('No surviving exit',t.noExit,t.fullVisits,'red')
+    +rate('No spare weapon while locked',t.lockWithoutReplacement,t.locked,'red');
+  $('chart').innerHTML=s.rooms.map((r,i)=>`<button class="column" data-room="${i+1}" aria-label="Room ${i+1}, ${r.reached} arrivals"><span class="roomValue">${Math.round(100*r.reached/n)}%</span><i style="height:${78*r.reached/n}%"></i>${i+1}</button>`).join('');
+  $('progress').innerHTML=s.rooms.map((r,i)=>`<tr><td>${i+1}</td><td>${fmt(r.reached)}</td><td>${r.reached?avg(r.entryHp/r.reached):'—'}</td><td>${fmt(r.fled)}</td>
+     <td>${pct(r.locked,r.armed)}</td><td>${fmt(r.deaths)}</td><td>${fmt(r.trapped)}</td><td class="red">${pct(r.deaths,r.reached)}</td></tr>`).join('');
+  for(const b of document.querySelectorAll('.column')) b.onclick=()=>detail(+b.dataset.room);
+  detail(room);
+  $('mix').innerHTML=Object.entries(s.opening).sort((a,b)=>b[1].deals-a[1].deals).map(([mix,g])=>
+    `<tr><td>${mix.split('').map(c=>`<span class="${{M:'red',H:'green',W:'gold'}[c]}">${c}</span>`).join(' ')}</td><td>${fmt(g.deals)}</td><td>${fmt(g.wins)}</td><td>${pct(g.wins,g.deals)}</td></tr>`).join('');
+  const total=Object.values(s.patterns).reduce((x,y)=>x+y,0);
+  $('patterns').innerHTML=Object.entries(s.patterns).sort((a,b)=>b[1]-a[1]).slice(0,8).map(([pattern,count])=>
+    rate(pattern.split('').map(c=>({E:'Equip',A:'Strike',B:'Bare hands',H:'Heal'})[c]).join(' · '),count,total)).join('')||'No full rooms cleared.';
+}
+function detail(i){
+  room=i;
+  for(const b of document.querySelectorAll('.column')) {
+    b.classList.toggle('active',+b.dataset.room===room);
+    b.setAttribute('aria-pressed',String(+b.dataset.room===room));
+  }
+  const r=summary.styles[style].rooms[i-1];
+  $('detail').textContent=`Room ${i} · ${fmt(r.reached)} arrivals · ${fmt(r.fled)} retreats · ${fmt(r.deaths)} deaths · ${fmt(r.trapped)} trapped`;
+  [...$('progress').rows].forEach((row,x)=>row.classList.toggle('selected',x===i-1));
+}
+$('style').onchange=e=>update(e.target.value);
+const p=summary.probes;
+$('branch').hidden=!p.deals;
+if(p.deals){
+  $('branch').innerHTML=`<h2>Could one different move save the run?</h2>
+    <p class="reading"><strong>${fmt(p.rescuedDeals)} of ${fmt(p.lostDeals)} sampled room planner losses</strong> had at least one room opening that led to a win when played differently. The planner finished each alternative on the same shuffle.</p>
+    <p class="aside">Tested ${fmt(p.choices)} legal gestures over ${fmt(p.visits)} visits on ${fmt(p.deals)} deals. This is a hindsight check. The planner never saw the results.</p>`;
+  const index=records.findIndex(r=>r.highlight);
+  if(index>=0){
+    const b=document.createElement('button');
+    b.textContent='See a turning point →';
+    b.onclick=()=>{selectRecord(index);show('replays')};
+    $('branch').append(b);
+  }
+}
+const endings={defeat:'Defeat',victory:'Victory',bonusVictory:'Bonus victory'};
+const card=id=>names[id]+' ('+slots[id].power+')';
+function action(code,step){
+  if(!code) return 'Flee';
+  const target=step.cards[(code-1)%4];
+  if(code>=9) return card(step.cards[Math.floor((code-9)/4)])+' → '+card(target);
+  if(code>=5) return card(step.weapon)+' → '+card(target);
+  const verb={monster:'Fight barehanded · ',weapon:'Equip ',health:step.healUsed?'Discard ':'Use '};
+  return verb[slots[target].kind]+card(target);
+}
+let record;
+function selectRecord(i,alternate=false) {
+  $('record').value=i;
+  const first=records[i];
+  record=alternate?{...first,...first.alternate}:first;
+  $('switch').hidden=!first.alternate;
+  $('original').setAttribute('aria-pressed',String(!alternate));
+  $('alternate').setAttribute('aria-pressed',String(alternate));
+  $('ending').textContent=`Deal ${record.seed} · ${styles[record.style][0]} · ${endings[record.outcome]} · ${record.cleared} rooms cleared · Score ${record.score}`;
+  $('step').max=record.steps.length;
+  draw(record.highlight||1);
+}
+function draw(turn){
+  const s=record.steps[turn-1];
+  $('step').value=turn;
+  $('where').textContent=`Room ${s.room} · ${s.left} left to play · ${s.deck} in deck`;
+  $('hp').textContent=`${s.hp} → ${s.hpAfter} HP`;
+  $('cards').innerHTML=s.cards.map(id=>{
+    if(!id) return '<div class="card empty"></div>';
+    const c=slots[id];
+    const mark=s.code===0 || id===s.target || id===s.with;
+    return `<div class="card ${mark?'target':''} ${{health:'green',weapon:'gold',monster:'red'}[c.kind]}"><small>${c.kind}</small><b>${c.power}</b><em>${esc(names[id])}</em></div>`;
+  }).join('');
+  const limit=s.lastKill?slots[s.lastKill].power:0;
+  $('equipment').textContent=(s.weapon?card(s.weapon)+(limit===2?' · Spent':limit?' · Below '+limit:' · Any target'):'No weapon')+(s.healUsed?' · Heal spent':' · Heal ready');
+  $('action').textContent=action(s.code,s);
+  $('context').textContent=`${s.legal} legal ${s.legal===1?'gesture':'gestures'}`+(s.canFlee?' including flee':' · Cannot flee')+(s.exits!==undefined?` · ${s.exits} viable room ${s.exits===1?'exit':'exits'}`:'');
+  $('index').textContent=`${turn} / ${record.steps.length}`;
+  $('prev').disabled=turn===1;
+  $('next').disabled=turn===record.steps.length;
+  $('choices').hidden=turn!==record.highlight;
+  if(turn===record.highlight){
+    $('branches').innerHTML=record.probe.choices.map(([code,end,cleared,hp])=>
+      `<tr class="${code===s.code?'selected':''}"><td>${esc(action(code,s))}</td><td>${cleared}</td><td>${hp}</td><td class="${end===1?'red':'green'}">${['','Defeat','Victory','Bonus victory'][end]}</td></tr>`).join('');
+  }
+}
+$('record').replaceChildren(...records.map((r,i)=>new Option(r.label+' · '+r.seed,i)));
+$('record').onchange=e=>selectRecord(+e.target.value);
+$('original').onclick=()=>selectRecord(+$('record').value);
+$('alternate').onclick=()=>selectRecord(+$('record').value,true);
+$('step').oninput=e=>draw(+e.target.value);
+$('prev').onclick=()=>draw(+$('step').value-1);
+$('next').onclick=()=>draw(+$('step').value+1);
+update(style);
+selectRecord(0);
+</script>
+</html>

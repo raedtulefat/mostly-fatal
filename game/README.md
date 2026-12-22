@@ -44,7 +44,9 @@ The card mixes use CC0 recordings by Daniel Tue ([Card Slide](https://myfreesoun
 
 ## Gameplay verification
 
-Run `flutter test --no-pub test/dungeon` locally and add `--platform chrome` for browser tests. The suite covers full-deck drag runs, defeat, checkpoint replay, invalid input, interrupted saves and practice. The randomised tests check rules and termination. The [balance benchmark](../specs/202612181949-mostly-fatal-balance-formula-and-100-baseline.md) remains deferred.
+Run `flutter test --no-pub test/dungeon` locally and add `--platform chrome` for browser tests. The suite covers full-deck drag runs, defeat, checkpoint replay, invalid input, interrupted saves and practice. The randomised tests check rules and termination.
+
+The [Classic gameplay review](../docs/simulation/findings.md) covers seven play styles on the same 10,000 deals. Open the [interactive report](../docs/simulation/baseline/report.html) locally to inspect rooms and replays. Run `dart tool/simulate.dart run --size=quick` for a fresh comparison sample and `flutter test --no-pub test/simulation` for the simulator tests. The [reproduction guide](../docs/simulation/README.md) explains how to compare a change with the frozen [100% reference](../specs/202612181949-mostly-fatal-balance-formula-and-100-baseline.md).
 
 To rebuild the Flee chip after changing its artwork, install `cwebp` and run `flutter test --no-pub tool/bake_flee_chip.dart`. The game loads both faces, the rim and the shadows together before the first deal.
 

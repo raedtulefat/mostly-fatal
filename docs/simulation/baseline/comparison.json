@@ -1,0 +1,151 @@
+{
+  "protocol": "classic-pairs-v1",
+  "shuffle": "fisher-yates-mulberry32-v1",
+  "policy": "planner",
+  "strategySource": "b427cdd9d6c63faed09ddca40589f6df1f377f44",
+  "seeds": {
+    "count": 10000,
+    "first": 1,
+    "last": 10000,
+    "manifest": "c01938c4c5155f81cae6abe176503191e0be61da"
+  },
+  "reference": {
+    "variant": "classic-v1",
+    "change": null,
+    "wins": 1010,
+    "losses": 8990,
+    "runs": 10000,
+    "winPercent": 10.1,
+    "means": {
+      "cleared": 10.078,
+      "damage": 59.0676,
+      "healed": 35.5194,
+      "wasted": 3.8756,
+      "prevented": 93.0315,
+      "fled": 7.493,
+      "locked": 2.0252,
+      "repeated": 0.0974
+    }
+  },
+  "candidate": {
+    "variant": "classic-v1",
+    "change": null,
+    "wins": 1010,
+    "losses": 8990,
+    "runs": 10000,
+    "winPercent": 10.1,
+    "means": {
+      "cleared": 10.078,
+      "damage": 59.0676,
+      "healed": 35.5194,
+      "wasted": 3.8756,
+      "prevented": 93.0315,
+      "fled": 7.493,
+      "locked": 2.0252,
+      "repeated": 0.0974
+    }
+  },
+  "behavior": {
+    "fledWhenAllowed": {
+      "referencePercent": 70.26905367006461,
+      "candidatePercent": 70.26905367006461,
+      "changePoints": 0.0
+    },
+    "threeSuccessiveFlees": {
+      "referencePercent": 81.89,
+      "candidatePercent": 81.89,
+      "changePoints": 0.0
+    },
+    "sameActions": {
+      "referencePercent": 4.319088192492696,
+      "candidatePercent": 4.319088192492696,
+      "changePoints": 0.0
+    },
+    "sameCarryThreeTimes": {
+      "referencePercent": 6.88,
+      "candidatePercent": 6.88,
+      "changePoints": 0.0
+    },
+    "multipleViableExits": {
+      "referencePercent": 81.81788139654005,
+      "candidatePercent": 81.81788139654005,
+      "changePoints": 0.0
+    },
+    "weaponLocked": {
+      "referencePercent": 12.35782279716866,
+      "candidatePercent": 12.35782279716866,
+      "changePoints": 0.0
+    },
+    "unusedHealing": {
+      "referencePercent": 9.837796674704911,
+      "candidatePercent": 9.837796674704911,
+      "changePoints": 0.0
+    },
+    "reachedLastRoom": {
+      "referencePercent": 31.37,
+      "candidatePercent": 31.37,
+      "changePoints": 0.0
+    },
+    "diedInLastRoom": {
+      "referencePercent": 67.80363404526618,
+      "candidatePercent": 67.80363404526618,
+      "changePoints": 0.0
+    }
+  },
+  "winRateByStyle": {
+    "planner": {
+      "referencePercent": 10.1,
+      "candidatePercent": 10.1,
+      "changePoints": 0.0
+    },
+    "stand": {
+      "referencePercent": 0.86,
+      "candidatePercent": 0.86,
+      "changePoints": 0.0
+    },
+    "runner": {
+      "referencePercent": 1.79,
+      "candidatePercent": 1.79,
+      "changePoints": 0.0
+    },
+    "health": {
+      "referencePercent": 0.0,
+      "candidatePercent": 0.0,
+      "changePoints": 0.0
+    },
+    "hunter": {
+      "referencePercent": 0.42,
+      "candidatePercent": 0.42,
+      "changePoints": 0.0
+    },
+    "first": {
+      "referencePercent": 0.0,
+      "candidatePercent": 0.0,
+      "changePoints": 0.0
+    },
+    "random": {
+      "referencePercent": 0.0,
+      "candidatePercent": 0.0,
+      "changePoints": 0.0
+    }
+  },
+  "differences": {},
+  "divergentGames": 0,
+  "firstLossToWin": null,
+  "firstWinToLoss": null,
+  "pairs": 10000,
+  "referenceWins": 1010,
+  "candidateWins": 1010,
+  "referencePercent": 10.1,
+  "candidatePercent": 10.1,
+  "lossToWin": 0,
+  "winToLoss": 0,
+  "ties": 10000,
+  "changePoints": 0.0,
+  "interval95Points": [
+    0.0,
+    0.0
+  ],
+  "balancePercent": 100.0,
+  "direction": "identical"
+}

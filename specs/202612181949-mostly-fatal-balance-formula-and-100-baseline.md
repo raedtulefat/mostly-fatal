@@ -1,12 +1,12 @@
 # Mostly Fatal balance formula and 100% baseline
 
-**Status** Draft for review · Implementation deferred
+**Status** Classic v1 measured locally on 22 December 2026 · Design decisions remain open
 
 **Created** 2026-12-18 · **Reference** Original 44-card design (v1)
 
 **Gameplay** [Mostly Fatal Gameplay Rulebook](../docs/gameplay-rulebook.md) · [Decisions to review](../docs/gameplay-rulebook.md#decisions-to-review)
 
-**Implementation authorization** None. Accepting this text does not start development.
+**Results** [Classic findings](../docs/simulation/findings.md) · [Offline review](../docs/simulation/baseline/report.html) · [Reproduce or compare](../docs/simulation/README.md)
 
 ## Purpose
 
@@ -26,16 +26,16 @@ Keep the original 44-card design fixed at **100%**. A score above 100% means the
 
 ### Out of scope
 
-- Adding any cards, restoring the eight excluded cards, changing gameplay, tuning values or implementing a simulator during drafting.
+- Adding any cards, restoring the eight excluded cards, changing gameplay or tuning the playable values.
 - Automatically adjusting difficulty, setting a target human win rate, changing the player interface or collecting player data.
 
 ## Context and current state
 
-Raed requested the 100% reference on 18 December 2026 and deferred implementation. The [gameplay rulebook](../docs/gameplay-rulebook.md) records the current rules and proposals. The [deck record](../docs/dungeon-card-game.md#card-design) defines the roster and powers. The [card creation guide](../docs/card-creation.md#1-identify-the-slot) keeps replacements in their existing category and power slot unless a balance change is agreed.
+The 18 December plan deferred implementation. On 22 December Raed requested a local Classic measurement before changing features, cards or rules. The [gameplay rulebook](../docs/gameplay-rulebook.md) records current rules and proposals. The [deck record](../docs/dungeon-card-game.md#card-design) defines the roster and powers. The [card creation guide](../docs/card-creation.md#1-identify-the-slot) keeps replacements in their existing category and power slot unless a balance change is agreed.
 
-When the reference is frozen, record the rulebook edition and a copy of the confirmed rules used. Later rulebook edits leave that snapshot intact. The [points earned in a run](../docs/gameplay-rulebook.md#scoring-a-run) are separate from the win rates used in the balance calculation.
+The [frozen inputs](../docs/simulation/baseline/classic.md) record the edition, rules as implemented and strategy. Later rulebook edits leave that snapshot intact. The [points earned in a run](../docs/gameplay-rulebook.md#scoring-a-run) are separate from the win rates used in the balance calculation.
 
-The [current prototype](../game/README.md) still [draws two cards](../game/lib/game/run/start_new_run.dart) and [starts at 10 HP against a rat](../game/lib/game/run/gameplay_constants.dart). It cannot establish the win rate of the four-card design. The value **100% is assigned to the reference by definition**. Its simulated win rate is **unmeasured**. Only the deck arithmetic has been checked.
+The [playable engine](../game/lib/game/dungeon/run.dart) now deals four cards and starts at 20 HP. The room planner won **1,010 of 10,000 deals (10.10%)**. This rate sets the **100% reference by definition**. The [paired repeat](../docs/simulation/baseline/comparison.json) returned 100% with zero changed outcomes. Six other strategies are reported separately.
 
 ## Goals
 
@@ -102,7 +102,7 @@ For different designs, estimate uncertainty in the win-rate change by resampling
 
 ### Open questions before calibration
 
-The gameplay questions link to proposed answers in the living rulebook. Confirm those decisions there before using them in the reference. The simulation strategy belongs to this specification.
+The questions below were open at the time of the first measurement. Classic v1 records the playable defaults so that we can compare future decisions. Measuring them leaves the design choices open. The [strategy and sample](../docs/simulation/baseline/classic.md#fixed-policies) are fixed for this series of comparisons.
 
 | Decision needed | Why it matters |
 | --- | --- |
@@ -110,11 +110,11 @@ The gameplay questions link to proposed answers in the living rulebook. Confirm 
 | [What is the maximum HP, which health cards share the healing limit, and does using one at full HP spend the allowance?](../docs/gameplay-rulebook.md#healing) | Determines how much of the 54 potential healing can be used. |
 | [What is the initial equipment, how does replacement reset weapon eligibility, and does barehanded combat preserve it?](../docs/gameplay-rulebook.md#combat-and-equipment) | Determines which fights an equipped weapon can mitigate. |
 | [When can a player flee, how are the returned cards ordered and what happens near deck exhaustion?](../docs/gameplay-rulebook.md#fleeing) | Determines future draws and prevents ambiguous end states. |
-| Which exact strategy, sample size and uncertainty method define the first benchmark? | Keeps later comparisons reproducible. The numerical examples and proposed defaults are provisional. |
+| Which strategy, sample size and uncertainty method define this benchmark? | The room planner uses seeds 1–10,000. A paired bootstrap with 2,000 resamples estimates the change. The five examples above remain illustrative. |
 
 ## Assumptions, constraints, and dependencies
 
-The simulation needs a validated model of the intended rules. It can run independently of the visual interface. Compare its results with the playable rules once available. A strategy estimates difficulty for that style of play. Human playtesting remains a separate source of evidence.
+The simulator runs the same rules and legal moves as the playable board. A second implementation [audited the recorded moves](../docs/simulation/baseline/audit.json). A strategy estimates difficulty for that style of play. Human playtesting remains a separate source of evidence.
 
 ## Checklist conventions
 
@@ -123,15 +123,15 @@ The simulation needs a validated model of the intended rules. It can run indepen
 
 ## Implementation checklist
 
-All packages are for later. Define the exact files and time budget for each package before starting, reserving time to verify results and clean up. Keep runs local, remove only disposable outputs from that run and retain the evidence. Exclude live gameplay edits, external services and publishing.
+The following checks apply to the measured Classic v1 snapshot. Keep experimental runs local and retain the reference evidence. Gameplay changes, external services and publishing remain separate decisions.
 
-- [ ] **Freeze the v1 reference and rule decisions.**
+- [x] **Freeze the v1 reference and record the implemented defaults.**
   - Record the open decisions and a versioned mechanical snapshot. Limit changes to the reference and its test fixtures.
   - Verify each power slot, totals, setup, action legality and terminal examples. Stop before calibration if any outcome remains ambiguous.
-- [ ] **Build and validate the player strategy and simulation.**
+- [x] **Build and validate the player strategy and simulation.**
   - Limit work to the simulation model, strategy, replay support and tests. Exercise combat, healing, fleeing, carryover and the final room using known sequences.
   - Verify deterministic replays and legal moves without access to hidden cards. Stop on a rule mismatch, missing outcome or non-terminating run.
-- [ ] **Calibrate the reference and verify comparison reports.**
+- [x] **Calibrate the reference and verify comparison reports.**
   - Limit work to scoring, reporting, tests and a reproducible reference result. Run the agreed paired sample and retain its settings and results.
   - Verify the checks below and audit the report against the original snapshot. Withhold the score on invalid inputs or a zero reference win rate.
 

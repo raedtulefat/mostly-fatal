@@ -1,0 +1,37 @@
+{
+  "deals": 10000,
+  "gestures": 1583482,
+  "runs": 70000,
+  "sampledVisits": 9354,
+  "legalChoices": 72441,
+  "fullRoomsEnumerated": 9200,
+  "outcomes": {
+    "planner": {
+      "defeat": 8990,
+      "victory": 1004,
+      "bonusVictory": 6
+    },
+    "stand": {
+      "defeat": 9914,
+      "victory": 86
+    },
+    "runner": {
+      "defeat": 9821,
+      "victory": 177,
+      "bonusVictory": 2
+    },
+    "health": {
+      "defeat": 10000
+    },
+    "hunter": {
+      "defeat": 9958,
+      "victory": 42
+    },
+    "first": {
+      "defeat": 10000
+    },
+    "random": {
+      "defeat": 10000
+    }
+  }
+}
