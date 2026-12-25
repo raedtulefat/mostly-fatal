@@ -139,6 +139,8 @@ The playable build uses the proposed defaults above. The [Classic snapshot](simu
 
 The [balance calculation](../specs/202612181949-mostly-fatal-balance-formula-and-100-baseline.md#proposed-calculation) compares win rates across many runs. In the [Classic baseline](simulation/findings.md), the simulated room planner won 1,010 of 10,000 deals (10.10%). This sets the 100% reference for future comparisons. The points you earn in a single run are separate.
 
+The [gameplay improvement options](gameplay-improvement-options.md) collect ideas for future experiments. None changes the rules above.
+
 ## Origins and differences
 
 The starting point is Zach Gage and Kurt Bieg's *Scoundrel*, version 1.0, 15 August 2011, pages 1–2. The [rules transcription](https://nathan-long.com/rules/games/scoundrel/) covers room play, weapon replacement, potions, combat and scoring.

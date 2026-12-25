@@ -6,6 +6,8 @@
 
 These are results from simulated play. Whether that rhythm is enjoyable, tiresome or invisible to a human player remains unmeasured.
 
+The [five gameplay improvement options](../gameplay-improvement-options.md) explore possible responses to these findings. All five remain open for discussion.
+
 ## Classic gameplay baseline
 
 The [original results](baseline/result.md) use the v0.0.1124 deck, rules and legal moves, before testing new mechanics. Each [future mechanic test](README.md#required-mechanic-report) uses this same table with its own measurements.
